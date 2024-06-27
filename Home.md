@@ -1,1 +1,8 @@
-On this page I will describe all the details on how to use mihomelib project
+Please check the appropriate device/subdevice page in order to understand how to work with the specific device.
+
+* [Xiaomi Gateway 2](#aaa)
+
+* [Xiaomi Gateway 3](#bbb)
+    * [Aqara Door/Window sensor (MCCGQ11LM)](#MCCGQ11LM)
+* [AirHumidifier (MJJSQ03DY)](#bbb)
+* [Robot Vacuum (rockrobo-v1)](#bbb)
