@@ -1,0 +1,1 @@
+On this page I will describe all the details on how to use mihomelib project
