@@ -4,7 +4,7 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Xiaomi Gateway 3](#)
 * [Xiaomi Door/Window sensor (MCCGQ01LM)](./Xiaomi-Door-Window-sensor-(MCCGQ01LM))
 * [Xiaomi Door/Window sensor 2 (MCCGQ02HL)](./Xiaomi-Door-Window-sensor-2-(MCCGQ02HL))
-* [Aqara Door/Window sensor (MCCGQ11LM)](./Aqara Door/Window sensor (MCCGQ11LM))
+* [Aqara Door/Window sensor (MCCGQ11LM)](./Aqara-Door-Window-sensor-(MCCGQ11LM))
 * [Xiaomi TH sensor (WSDCGQ01LM)](#)
 * [Xiaomi TH sensor 2 (LYWSD03MMC)](#)
 * [Aqara TH sensor (WSDCGQ11LM)](#)
