@@ -22,5 +22,5 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Aqara Double Wall Switch (no N) (QBKG03LM)](./Aqara-Double-Wall-Switch-(no-N)-(QBKG03LM))
 * [Aqara Double Wall Button CN (WXKG02LM)](./Aqara-Double-Wall-Button-CN-(WXKG02LM))
 * [Aqara Cube EU (MFKZQ01LM)](./Aqara-Cube-EU-(MFKZQ01LM))
-* [Air Humidifier (MJJSQ03DY)](#)
+* [Air Humidifier (MJJSQ03DY)](./Air-Humidifier-(MJJSQ03DY))
 * [Mi Robot Vacuum (SDJQR02RR)](#)
