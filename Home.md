@@ -7,7 +7,7 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Aqara Door/Window sensor (MCCGQ11LM)](./Aqara-Door-Window-sensor-(MCCGQ11LM))
 * [Xiaomi TH sensor (WSDCGQ01LM)](./Xiaomi-TH-sensor-(WSDCGQ01LM))
 * [Xiaomi TH sensor 2 (LYWSD03MMC)](./Xiaomi-TH-sensor-2-(LYWSD03MMC))
-* [Aqara TH sensor (WSDCGQ11LM)](#)
+* [Aqara TH sensor (WSDCGQ11LM)](./Aqara-TH-sensor-(WSDCGQ11LM))
 * [Aqara Water Leak sensor (SJCGQ11LM)](#)
 * [Xiaomi Motion sensor (RTCGQ01LM)](#)
 * [Xiaomi Motion sensor 2 (RTCGQ02LM)](#)
