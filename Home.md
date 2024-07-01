@@ -18,7 +18,7 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Honeywell Smoke Sensor (JTYJ-GD-01LM/BW)](./Honeywell-Smoke-Sensor-(JTYJ‐GD‐01LM-BW))
 * [Honeywell Smoke Alarm (JTYJ-GD-03MI)](./Honeywell-Smoke-Alarm-(JTYJ‐GD‐03MI))
 * [Xiaomi Wireless Button (WXKG01LM)](./Xiaomi-Wireless-Button-(WXKG01LM))
-* [Xiaomi Plug CN (ZNCZ02LM)](#)
+* [Xiaomi Plug CN (ZNCZ02LM)](./Xiaomi-Plug-CN-(ZNCZ02LM))
 * [Aqara Double Wall Switch (no N) (QBKG03LM)](#)
 * [Aqara Double Wall Button CN (WXKG02LM)](#)
 * [Aqara Cube EU (MFKZQ01LM)](#)
