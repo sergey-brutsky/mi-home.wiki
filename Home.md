@@ -16,7 +16,7 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Aqara Opple Switch (2 buttons) (WXCJKG11LM)](./Aqara-Opple-Switch-(2-buttons)-(WXCJKG11LM))
 * [Aqara Opple Switch (4 buttons) (WXCJKG12LM)](./Aqara-Opple-Switch-(4-buttons)-(WXCJKG12LM))
 * [Honeywell Smoke Sensor (JTYJ-GD-01LM/BW)](./Honeywell-Smoke-Sensor-(JTYJ‐GD‐01LM-BW))
-* [Honeywell Smoke Alarm (JTYJ-GD-03MI)](#)
+* [Honeywell Smoke Alarm (JTYJ-GD-03MI)](./Honeywell-Smoke-Alarm-(JTYJ‐GD‐03MI))
 * [Xiaomi Wireless Button (WXKG01LM)](#)
 * [Xiaomi Plug CN (ZNCZ02LM)](#)
 * [Aqara Double Wall Switch (no N) (QBKG03LM)](#)
