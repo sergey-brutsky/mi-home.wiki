@@ -20,7 +20,7 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Xiaomi Wireless Button (WXKG01LM)](./Xiaomi-Wireless-Button-(WXKG01LM))
 * [Xiaomi Plug CN (ZNCZ02LM)](./Xiaomi-Plug-CN-(ZNCZ02LM))
 * [Aqara Double Wall Switch (no N) (QBKG03LM)](./Aqara-Double-Wall-Switch-(no-N)-(QBKG03LM))
-* [Aqara Double Wall Button CN (WXKG02LM)](#)
+* [Aqara Double Wall Button CN (WXKG02LM)](./Aqara-Double-Wall-Button-CN-(WXKG02LM))
 * [Aqara Cube EU (MFKZQ01LM)](#)
 * [Air Humidifier (MJJSQ03DY)](#)
 * [Mi Robot Vacuum (SDJQR02RR)](#)
