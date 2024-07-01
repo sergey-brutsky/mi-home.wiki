@@ -11,7 +11,7 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Aqara Water Leak sensor (SJCGQ11LM)](./Aqara-Water-Leak-sensor-(SJCGQ11LM))
 * [Xiaomi Motion sensor (RTCGQ01LM)](./Xiaomi-Motion-sensor-(RTCGQ01LM))
 * [Xiaomi Motion sensor 2 (RTCGQ02LM)](./Xiaomi-Motion-sensor-2-(RTCGQ02LM))
-* [Aqara Relay T1 EU (SSM-U01)](#)
+* [Aqara Relay T1 EU (SSM-U01)](./Aqara-Relay-T1-EU-(SSM‐U01))
 * [Aqara Relay CN (LLKZMK11LM)](#)
 * [Aqara Opple Switch (2 buttons) (WXCJKG11LM)](#)
 * [Aqara Opple Switch (4 buttons) (WXCJKG12LM)](#)
