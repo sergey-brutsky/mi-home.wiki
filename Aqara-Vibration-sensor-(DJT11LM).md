@@ -42,6 +42,9 @@ using var gw3 = new XiaomiGateway3("<gateway ip>", "<gateway token>");
             device.OnChipTemperatureChange += (oldChipTemperatureValue) => Console.WriteLine($"Chip Temperature is {device.ChipTemperature}");
             device.OnVoltageChange += (oldVoltageValue) => Console.WriteLine($"Voltage is {device.Voltage}");
             device.OnLinkQualityChange += (oldLinkQualityValue) => Console.WriteLine($"Linq quality is {device.LinqQuality}");
+            
+            // set sensor "sensivity", same as in mihome app supported high/middle/low options
+            device.SetSensivity(AqaraVirationSensor.SensivityState.High);
         }
     };
 
