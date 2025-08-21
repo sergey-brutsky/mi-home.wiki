@@ -25,3 +25,4 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Aqara Cube EU (MFKZQ01LM)](./Aqara-Cube-EU-(MFKZQ01LM))
 * [Air Humidifier (MJJSQ03DY)](./Air-Humidifier-(MJJSQ03DY))
 * [Mi Robot Vacuum (SDJQR02RR)](./Mi-Robot-Vacuum-(SDJQR02RR))
+* [Mi Robot Mop 3C (B106CN)](./Mi-Robot-Mop3C-(B106CN))
