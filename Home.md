@@ -1,7 +1,8 @@
 Please check the appropriate device/subdevice page in order to understand how to work with it.
 
 * [Xiaomi Gateway 2](./Xiaomi-Gateway-2)
-* [Xiaomi Gateway 3](./Xiaomi-Gateway-3)
+* [Multimode Gateway](./Multimode-Gateway)
+* [Multimode Gateway 2](./Multimode-Gateway-2)
 * [Aqara Vibration sensor (DJT11LM)](./Aqara-Vibration-sensor-(DJT11LM))
 * [Xiaomi Door/Window sensor (MCCGQ01LM)](./Xiaomi-Door-Window-sensor-(MCCGQ01LM))
 * [Xiaomi Door/Window sensor 2 (MCCGQ02HL)](./Xiaomi-Door-Window-sensor-2-(MCCGQ02HL))
