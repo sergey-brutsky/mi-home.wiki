@@ -1,6 +1,7 @@
+Before using this device you need to get ip/token\
+Please follow [this guide](https://github.com/al-one/hass-xiaomi-miot/tree/3fd43dd16f37390ae258654592b36847e81265a2?tab=readme-ov-file#obtain-miio-token) to get them
+
 ```csharp
-// Before using this device you need to get ip/token
-// Please follow this guide to get them
 var plug = new XiaomiSmartPlug2Euro("ip", "token");
 
 // Get plug info
