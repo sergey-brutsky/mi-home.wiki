@@ -1,12 +1,23 @@
 Please check the appropriate device/subdevice page in order to understand how to work with it.
 
+### Gateways
 * [Xiaomi Gateway 2](./Xiaomi-Gateway-2)
 * [Multimode Gateway](./Multimode-Gateway)
-* [Multimode Gateway 2](./Multimode-Gateway-2)
+* [Multimode Gateway 2 China](./Multimode-Gateway-2-China)
+* [Multimode Gateway 2 Global](./Multimode-Gateway-2-Global)
 * [Aqara Hub E1](./Aqara-Hub-E1-China)
+* [Xiaomi Gateway 3 (deprecated)](./Xiaomi-Gateway-3)
+
+### Wi-Fi devices
 * [Air Humidifier (MJJSQ03DY)](./Air-Humidifier-(MJJSQ03DY))
 * [Mi Robot Vacuum (SDJQR02RR)](./Mi-Robot-Vacuum-(SDJQR02RR))
 * [Mi Robot Mop 3C (B106CN)](./Mi-Robot-Mop3C-(B106CN))
+* [Xiaomi Robot Vacuum X20 Plus](./Xiaomi-Robot-Vacuum-X20-Plus)
+* [Xiaomi Smart Air Purifier 4 Lite (AC-M17-SC)](./Xiaomi-Smart-Air-Purifier-4-Lite-(AC-M17-SC))
+* [Mijia Smart Socket 2 China (ZNCZ07CM)](./Mijia-Smart-Socket-2-China-(ZNCZ07CM))
+* [Xiaomi Smart Plug 2 Euro (ZNCZ302KK)](./Xiaomi-Smart-Plug-2-Euro-(ZNCZ302KK))
+
+### Sub-devices
 * [Aqara Vibration sensor (DJT11LM)](./Aqara-Vibration-sensor-(DJT11LM))
 * [Xiaomi Door/Window sensor (MCCGQ01LM)](./Xiaomi-Door-Window-sensor-(MCCGQ01LM))
 * [Xiaomi Door/Window sensor 2 (MCCGQ02HL)](./Xiaomi-Door-Window-sensor-2-(MCCGQ02HL))
@@ -17,6 +28,7 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Aqara Water Leak sensor (SJCGQ11LM)](./Aqara-Water-Leak-sensor-(SJCGQ11LM))
 * [Xiaomi Motion sensor (RTCGQ01LM)](./Xiaomi-Motion-sensor-(RTCGQ01LM))
 * [Xiaomi Motion sensor 2 (RTCGQ02LM)](./Xiaomi-Motion-sensor-2-(RTCGQ02LM))
+* [Aqara Motion sensor (RTCGQ11LM)](./Aqara-Motion-sensor-(RTCGQ11LM))
 * [Aqara Relay T1 EU (SSM-U01)](./Aqara-Relay-T1-EU-(SSM‐U01))
 * [Aqara Relay CN (LLKZMK11LM)](./Aqara-Relay-CN-(LLKZMK11LM))
 * [Aqara Opple Switch (2 buttons) (WXCJKG11LM)](./Aqara-Opple-Switch-(2-buttons)-(WXCJKG11LM))
@@ -28,3 +40,4 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Aqara Double Wall Switch (no N) (QBKG03LM)](./Aqara-Double-Wall-Switch-(no-N)-(QBKG03LM))
 * [Aqara Double Wall Button CN (WXKG02LM)](./Aqara-Double-Wall-Button-CN-(WXKG02LM))
 * [Aqara Cube EU (MFKZQ01LM)](./Aqara-Cube-EU-(MFKZQ01LM))
+* [PTX Wireless Switch BLE (PTX-YK1-QMIMB)](./PTX-YK1-QMIMB)
