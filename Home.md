@@ -41,3 +41,4 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Aqara Double Wall Button CN (WXKG02LM)](./Aqara-Double-Wall-Button-CN-(WXKG02LM))
 * [Aqara Cube EU (MFKZQ01LM)](./Aqara-Cube-EU-(MFKZQ01LM))
 * [PTX Wireless Switch BLE (PTX-YK1-QMIMB)](./PTX-YK1-QMIMB)
+* [Xiaomi Smart Switch (DHKG01CM)](./Xiaomi-Smart-Switch-(DHKG01CM))
