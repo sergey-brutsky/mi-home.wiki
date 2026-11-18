@@ -1,98 +1,127 @@
+# MultimodeGateway (ZNDMWG03LM)
+
+Version 3.0 API. Namespace `MiHomeLib.MqttGateway`.
+
+## Setup
+
 Before working with this gateway you need to open telnet, expose MQTT broker and extract token, please [follow these instructions](https://github.com/sergey-brutsky/mi-home#setup-xiaomi-multimode-gateway-same-for-multimode-gateway-2).
 
 To be able to utilise gateway features like led control/arming mode you need to find out "did" (device id) of the gateway.\
-Check code bellow as an example
-```csharp
-var did = MiotGenericDevice.GetDeviceIdByIp("<gateway ip here>");
-```
 
-Get devices attached to the gateway
+## Discovery and lifetime
+
+The constructor requires local miio access and an MQTT broker on the gateway. Discovery also reads the gateway's local device tables through telnet. Obtain the gateway DID when using its own MIoT settings.
 
 ```csharp
-public static void Main()
+using System;
+using System.Threading.Tasks;
+using MiHomeLib.MqttGateway;
+
+public static class MultimodeGatewayWikiExample
 {
-    // did is optional if you only need to discover sub-devices
-    using var gw = new MultimodeGateway("<gateway ip>", "<gateway token>", "<did>");
+    public static async Task RunAsync(string ip, string token, string did)
     {
-        gw.OnDeviceDiscoveredAsync += d =>
+        using var gateway = new MultimodeGateway(ip, token, did);
+        gateway.OnDeviceDiscoveredAsync += device =>
         {
-            Console.WriteLine($"Detected device {d}");
+            Console.WriteLine(device);
             return Task.CompletedTask;
         };
-
-        gw.DiscoverDevices();
+        gateway.OnConnectionLostAsync += () =>
+        {
+            Console.WriteLine("MQTT connection lost");
+            return Task.CompletedTask;
+        };
+        gateway.OnConnectionRestoredAsync += () =>
+        {
+            Console.WriteLine("MQTT connection restored");
+            return Task.CompletedTask;
+        };
+        await gateway.DiscoverDevicesAsync();
+        Console.ReadLine();
     }
-
-    Console.ReadLine();
 }
 ```
 
-Get discovered devices later
+Use `await MiHomeLib.MiioDevices.MiotGenericDevice.GetDeviceIdByIpAsync(ip)` for optional local DID discovery. Network operations on gateway settings use Get/Set methods with Async counterparts. Metadata such as FirmwareVersion is obtained during miIO.info initialization.
+
+Repeated discovery retains known device objects. Subscribe to device events during discovery. MQTT reconnects automatically. GetDevices returns a snapshot list, and GetDeviceById/GetDeviceByDid return null for a missing or differently typed device. Aqara Hub E1 supports Zigbee discovery; Multimode gateway discovery also includes supported BLE and Mesh devices.
+
+Input buffers are bounded. Queue overflow can lose reports or button actions, and an affected discovery fails with IOException. Address the overload before retrying. Dispose the gateway at application shutdown. Executing application callbacks must finish themselves.
+
+Arming delay accepts 0–60 seconds. Alarm duration accepts 0–2147483647 seconds. Volume levels are Silent, Low, Middle and High. Setting arming/alarm properties changes the hub's security behavior.
+
+## Constructors
+
+- `MultimodeGateway(string ip, string token, string did = "", int port = 1883)`.
+- `MultimodeGateway(string ip, string token, string did, int port, ILoggerFactory loggerFactory)`.
+
+## Logging
+
+Pass an ILoggerFactory through the gateway constructor overload or set the default for subsequently created objects with `MiHomeLib.MiHomeLogging.SetLoggerFactory(loggerFactory)`. Logging providers are installed separately. Callback errors are logged, and Debug messages include protocol payloads. Review logs before sharing them.
+
+## Properties
+
+- `uint UptimeSeconds`.
+- `string MiioVersion`.
+- `string Mac`.
+- `string FirmwareVersion`.
+- `string Hardware`.
+- `MiotGenericDevice.WifiSettings Wifi`.
+- `MiotGenericDevice.NetifSettings Network`.
+
+## Events
+
+- `Func<GatewaySubDeviceBase, Task> OnDeviceDiscoveredAsync`.
+- `Func<Task> OnConnectionLostAsync` — Raised when the MQTT connection to the gateway is lost; the library reconnects by itself
+- `Func<Task> OnConnectionRestoredAsync` — Raised when the MQTT connection to the gateway is restored after a loss
+
+## Command example
+
+Calling this helper sends the illustrated command or settings to the selected device.
 
 ```csharp
-// All discovered devices
-foreach (var device in gw.GetDevices()) Console.WriteLine(device);
+using System.Threading.Tasks;
+using MiHomeLib.MqttGateway;
 
-// Specific device by did (returns null if not found or type mismatch)
-var plug = gw.GetDeviceByDid<XiaomiMiSmartPowerPlugCN>("<did>");
+public static class MultimodeGatewayControlWikiExample
+{
+    public static Task SetAlarmVolumeAsync(MultimodeGateway gateway) =>
+        gateway.SetAlarmVolumeForArmingModeAsync(MultimodeGateway.ArmingModeValue.Away, MultimodeGateway.VolumeLevelValue.Low);
+}
 ```
 
-MioT functions
+## Methods
 
-```csharp
-// Get device uptime
-Console.WriteLine(gw.UptimeSeconds);
+Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
 
-// Get device miio protocol version
-Console.WriteLine(gw.MiioVersion);
+- `bool GetLedEnabled()` — Enable/disable led indicator light Async counterpart `GetLedEnabledAsync`.
+- `void SetLedEnabled(bool value)` — Sets LedEnabled on the gateway. Async counterpart `SetLedEnabledAsync`.
+- `MultimodeGateway.ArmingModeValue GetArmingMode()` — Gateway arming mode: basic, home, away, sleep Async counterpart `GetArmingModeAsync`.
+- `void SetArmingMode(MultimodeGateway.ArmingModeValue value)` — Sets ArmingMode on the gateway. Async counterpart `SetArmingModeAsync`.
+- `MultimodeGateway.AlarmStateValue GetAlarmState()` — Gateway alarm state: no alarm, security alarm, non-security alarms Async counterpart `GetAlarmStateAsync`.
+- `void SetAlarmState(MultimodeGateway.AlarmStateValue value)` — Sets AlarmState on the gateway. Async counterpart `SetAlarmStateAsync`.
+- `byte GetDelayTimeForArmingMode(MultimodeGateway.ArmingModeValue armingMode)` — Get delay time before arming mode becomes effective Async counterpart `GetDelayTimeForArmingModeAsync`.
+- `void SetDelayTimeForArmingMode(MultimodeGateway.ArmingModeValue armingMode, byte delayTime)` — Set delay time for specific arming mode Async counterpart `SetDelayTimeForArmingModeAsync`.
+- `uint GetAlarmDurationForArmingMode(MultimodeGateway.ArmingModeValue armingMode)` — Get alarm duration time for specific arming mode Async counterpart `GetAlarmDurationForArmingModeAsync`.
+- `void SetAlarmDurationForArmingMode(MultimodeGateway.ArmingModeValue armingMode, uint durationTime)` — Set delay time for specific arming mode Async counterpart `SetAlarmDurationForArmingModeAsync`.
+- `MultimodeGateway.VolumeLevelValue GetAlarmVolumeForArmingMode(MultimodeGateway.ArmingModeValue armingMode)` — Get alarm volume for specific arming mode Async counterpart `GetAlarmVolumeForArmingModeAsync`.
+- `void SetAlarmVolumeForArmingMode(MultimodeGateway.ArmingModeValue armingMode, MultimodeGateway.VolumeLevelValue volumeLevel)` — Set alarm volume for specific arming mode Async counterpart `SetAlarmVolumeForArmingModeAsync`.
+- `void DiscoverDevices()` — Same as DiscoverDevicesAsync, blocks until the discovery has finished. Exceptions are thrown as they are, not wrapped into an AggregateException Async counterpart `DiscoverDevicesAsync`.
+- `string DecodeMacAddress(string mac)`.
+- `bool GetAccidentalDeletionEnabled()` — Enable lock to prevent accidental gateway deletion from you smart home system Async counterpart `GetAccidentalDeletionEnabledAsync`.
+- `void SetAccidentalDeletionEnabled(bool value)` — Sets the gateway's accidental-deletion lock. Async counterpart `SetAccidentalDeletionEnabledAsync`.
+- `List<GatewaySubDeviceBase> GetDevices()` — Sub-devices found so far
+- `MqttGatewayBase.T GetDeviceById<T>(string deviceId)`.
+- `MqttGatewayBase.T GetDeviceByDid<T>(string did)`.
 
-// Get device firmware version
-Console.WriteLine(gw.FirmwareVersion);
+## Value types
 
-// Get device hardware version
-Console.WriteLine(gw.Hardware);
+- `ArmingModeValue` values are `Basic = 0`, `Home = 1`, `Away = 2`, `Sleep = 3`.
+- `AlarmStateValue` values are `NoAlarm = 0`, `SecurityAlarm = 1`, `NonSecurityAlarm = 2`.
+- `VolumeLevelValue` values are `Silent = 0`, `Low = 1`, `Middle = 2`, `High = 3`.
 
-// Get accidental deletion lock state
-Console.WriteLine(gw.AccidentalDeletionEnabled);
+- `MiotGenericDevice.WifiSettings` contains `string Ssid`, `string Bssid`, `int Rssi`, `int Freq`.
+- `MiotGenericDevice.NetifSettings` contains `string Ip`, `string Mask`, `string Gateway`.
 
-// Set accidental deletion lock state
-gw.AccidentalDeletionEnabled = true;
-
-// Get led indicator state
-Console.WriteLine(gw.LedEnabled);
-
-// Set led indicator state
-gw.LedEnabled = false;
-
-// Get arming mode: Basic, Home, Away, Sleep
-Console.WriteLine(gw.ArmingMode);
-
-// Set arming mode
-gw.ArmingMode = MultimodeGateway.ArmingModeValue.Away;
-
-// Get alarm state: NoAlarm, SecurityAlarm, NonSecurityAlarm
-Console.WriteLine(gw.AlarmState);
-
-// Reset alarm state
-gw.AlarmState = MultimodeGateway.AlarmStateValue.NoAlarm;
-
-// Get/set delay time (0-60 seconds) before specific arming mode becomes effective
-Console.WriteLine(gw.GetDelayTimeForArmingMode(MultimodeGateway.ArmingModeValue.Away));
-gw.SetDelayTimeForArmingMode(MultimodeGateway.ArmingModeValue.Away, 30);
-
-// Get/set alarm duration (seconds) for specific arming mode
-Console.WriteLine(gw.GetAlarmDurationForArmingMode(MultimodeGateway.ArmingModeValue.Away));
-gw.SetAlarmDurationForArmingMode(MultimodeGateway.ArmingModeValue.Away, 120);
-
-// Get/set alarm volume (Silent, Low, Middle, High) for specific arming mode
-Console.WriteLine(gw.GetAlarmVolumeForArmingMode(MultimodeGateway.ArmingModeValue.Away));
-gw.SetAlarmVolumeForArmingMode(MultimodeGateway.ArmingModeValue.Away, MultimodeGateway.VolumeLeveValue.High);
-```
-
-Logging (optional)
-
-```csharp
-MultimodeGateway.SetLoggerFactory(LoggerFactory.Create(builder => builder.AddConsole()));
-```
-
-**Note**: `XiaomiGateway3` class is obsolete, use `MultimodeGateway` instead.
+[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)

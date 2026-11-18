@@ -1,94 +1,128 @@
-## For Xiaomi Gateway 2
+# XiaomiMiSmartPowerPlugCN (ZNCZ02LM)
 
-To be able to send commands to this plug you need a **developer key** of the gateway, it is retrieved automatically by the library, but [development mode](https://www.domoticz.com/wiki/Xiaomi_Gateway_(Aqara)) must be enabled on the gateway.
+Version 3.0 API. Namespace `MiHomeLib.Devices`.
+
+## Gateway support
+
+- [Xiaomi Gateway 2](./Xiaomi-Gateway-2) through its local Zigbee protocol.
+- [Multimode Gateway](./Multimode-Gateway), [Multimode Gateway 2 China](./Multimode-Gateway-2-China), [Global](./Multimode-Gateway-2-Global) and [Aqara Hub E1](./Aqara-Hub-E1-China) through Lumi MQTT Zigbee reports.
+
+Registered model identifiers are `plug`, `lumi.plug`.
+
+## Receiving reports
+
+Create the appropriate gateway using the linked setup page. Before discovery, subscribe with `gateway.OnDeviceDiscoveredAsync += device => XiaomiMiSmartPowerPlugCNWikiExample.OnDiscoveredAsync(device, "<device id>");`. Keep the gateway alive while listening. `DeviceId` is the SID for Gateway2 or DID for MQTT.
 
 ```csharp
-using var gw2 = new XiaomiGateway2("<gateway ip>", "<gateway token>");
+using System;
+using System.Threading.Tasks;
+using MiHomeLib.Devices;
+
+public static class XiaomiMiSmartPowerPlugCNWikiExample
 {
-    gw2.OnDeviceDiscoveredAsync += d =>
+    public static Task OnDiscoveredAsync(GatewaySubDeviceBase discovered, string deviceId)
     {
-        if (d is XiaomiMiSmartPowerPlugCN plug && plug.Sid == "<specific sid here>")
+        if (discovered is not XiaomiMiSmartPowerPlugCN device || device.DeviceId != deviceId)
+            return Task.CompletedTask;
+
+        Console.WriteLine(device);
+
+        device.OnStateChangeAsync += () =>
         {
-            Console.WriteLine(plug.ToString());
+            Console.WriteLine($"OnStateChangeAsync — State {device.State}");
+            return Task.CompletedTask;
+        };
 
-            // Plug status on/off
-            Console.WriteLine(plug.Status);
+        device.OnLoadPowerChangeAsync += previous =>
+        {
+            var current = device.LoadPower;
+            Console.WriteLine($"LoadPower changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
 
-            // Is plug in use
-            Console.WriteLine(plug.Inuse);
+        device.OnLinkQualityChangeAsync += previous =>
+        {
+            var current = device.LinkQuality;
+            Console.WriteLine($"LinkQuality changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
 
-            // Load power in W
-            Console.WriteLine(plug.LoadPower);
-
-            // Power consumed in W
-            Console.WriteLine(plug.PowerConsumed);
-
-            // Voltage in V
-            Console.WriteLine(plug.Voltage);
-
-            // Turn plug on
-            plug.TurnOn();
-
-            // Turn plug off
-            plug.TurnOff();
-        }
+        device.OnChipTemperatureChangeAsync += previous =>
+        {
+            var current = device.ChipTemperature;
+            Console.WriteLine($"ChipTemperature changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
 
         return Task.CompletedTask;
-    };
-
-    gw2.DiscoverDevices();
+    }
 }
 ```
 
-## For Multimode Gateway / Multimode Gateway 2 / Aqara Hub E1
+Device properties hold received state. `LastTimeMessageReceived` is nullable UTC reception time, and `LastMessageSourceTimeUtc` is the source timestamp when supplied. These start as null. MQTT initial reads can fill available properties before discovery notification. Report availability depends on the gateway and firmware. For numeric fields, a default zero alone does not establish a valid reading.
+
+Ordinary control methods complete after transport submission. Device state follows incoming reports. Explicit confirmed methods wait for matching device acknowledgements as described below.
+
+## Device behavior
+
+Gateway2 power control retrieves the developer key on demand. Enable the gateway's development mode for subdevice writes. [Gateway2 setup](./Xiaomi-Gateway-2)
+
+PowerOn/PowerOff and their Async versions work with the attached supported transport. Power-memory, charging-protection and LED settings are Lumi MQTT operations. Charging protection switches power off after low load is detected according to the device's firmware. LED night mode covers 21:00 to 09:00.
+
+SetStateConfirmedAsync waits for a matching device write_ack through the built-in Lumi MQTT transport. Timeout or connection loss means the outcome is unknown, and the write is sent once. Unsupported transports throw NotSupportedException. Device state is updated by reports.
+
+LoadPower is in watts. PowerConsumed retains the reported energy counter representation, which requires unit verification.
+
+## Properties
+
+- `XiaomiMiSmartPowerPlugCN.PlugState State`.
+- `float LoadPower` — Load power in watts
+- `int MaxPower` — Read by Lumi MQTT gateways at discovery, always 0 on Xiaomi Gateway 2
+- `int PowerConsumed` — Consumed energy as Xiaomi Gateway 2 reports it, always 0 on Lumi MQTT gateways
+- `int Inuse` — 1 when a load is connected, as Xiaomi Gateway 2 reports it, always 0 on Lumi MQTT gateways
+- `float Voltage` — Reported by Xiaomi Gateway 2 only, always 0 on Lumi MQTT gateways
+- `byte LinkQuality` — Reported by Lumi MQTT gateways only, always 0 on Xiaomi Gateway 2
+- `byte ChipTemperature` — Reported by Lumi MQTT gateways only, always 0 on Xiaomi Gateway 2
+
+## Events
+
+- `Func<Task> OnStateChangeAsync` — Raised when the plug is turned on or off, only when the state really changes. The new state is in State
+- `Func<float, Task> OnLoadPowerChangeAsync` — Raised on every report of the load power, even if the value has not changed. The previous value is passed as an argument, the new one is in LoadPower
+- `Func<byte, Task> OnLinkQualityChangeAsync` — Raised on every report of the link quality, even if the value has not changed. The previous value is passed as an argument, the new one is in LinkQuality
+- `Func<byte, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. The previous value is passed as an argument, the new one is in ChipTemperature
+
+## Command example
+
+Calling this helper sends the illustrated command or settings to the selected device.
 
 ```csharp
-using var gw = new MultimodeGateway("<gateway ip>", "<gateway token>", "<did>");
+using System.Threading.Tasks;
+using MiHomeLib.Devices;
+
+public static class XiaomiMiSmartPowerPlugCNControlWikiExample
 {
-    gw.OnDeviceDiscoveredAsync += d =>
-    {
-        if (d is XiaomiMiSmartPowerPlugCN plug && plug.Did == "<specific did here>")
-        {
-            Console.WriteLine(plug.ToString());
-
-            // Plug state can be On/Off
-            plug.OnStateChangeAsync += () =>
-            {
-                Console.WriteLine($"Plug state is {plug.State}");
-                return Task.CompletedTask;
-            };
-
-            // Old value in W passed as an argument
-            plug.OnLoadPowerChangeAsync += oldValue =>
-            {
-                Console.WriteLine($"Load power is {plug.LoadPower}W");
-                return Task.CompletedTask;
-            };
-
-            // Max power in W
-            Console.WriteLine(plug.MaxPower);
-
-            // Turn plug on
-            plug.PowerOn();
-
-            // Turn plug off
-            plug.PowerOff();
-
-            // Toggle plug state
-            plug.ToggleState();
-
-            // Restore previous state (or stay off) after electricity outage
-            plug.SetPowerMemoryState(XiaomiMiSmartPowerPlugCN.PowerMemoryState.Previous);
-
-            // When load is less than 2W for half an hour, plug will turn off automatically
-            plug.SetChargeProtection(XiaomiMiSmartPowerPlugCN.ChargeProtect.On);
-
-            // Led indicator: AlwaysOn or TurnOffAtNightTime (from 21:00 till 09:00)
-            plug.SetLedState(XiaomiMiSmartPowerPlugCN.LedState.TurnOffAtNightTime);
-        }
-
-        return Task.CompletedTask;
-    };
-
-    gw.DiscoverDevices();
+    public static Task TurnOffConfirmedAsync(XiaomiMiSmartPowerPlugCN plug) =>
+        plug.SetStateConfirmedAsync(XiaomiMiSmartPowerPlugCN.PlugState.Off);
 }
+```
+
+## Methods
+
+Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
+
+- `void PowerOn()`. Async counterpart `PowerOnAsync`.
+- `void SetStateConfirmed(XiaomiMiSmartPowerPlugCN.PlugState state)` — Sets power through Lumi MQTT and waits for a matching device write_ack. A timeout means the outcome is unknown. Async counterpart `SetStateConfirmedAsync`.
+- `void PowerOff()`. Async counterpart `PowerOffAsync`.
+- `void ToggleState()`. Async counterpart `ToggleStateAsync`.
+- `void SetPowerMemoryState(XiaomiMiSmartPowerPlugCN.PowerMemoryState state)` — Supported by Lumi MQTT gateways only Async counterpart `SetPowerMemoryStateAsync`.
+- `void SetChargeProtection(XiaomiMiSmartPowerPlugCN.ChargeProtect state)` — Supported by Lumi MQTT gateways only Async counterpart `SetChargeProtectionAsync`.
+- `void SetLedState(XiaomiMiSmartPowerPlugCN.LedState state)` — Supported by Lumi MQTT gateways only Async counterpart `SetLedStateAsync`.
+
+## Value types
+
+- `PlugState` values are `Off = 0`, `On = 1`.
+- `PowerMemoryState` values are `PowerOff = 0`, `Previous = 1`.
+- `ChargeProtect` values are `Off = 0`, `On = 1`.
+- `LedState` values are `TurnOffAtNightTime = 0`, `AlwaysOn = 1`.
+
+[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)

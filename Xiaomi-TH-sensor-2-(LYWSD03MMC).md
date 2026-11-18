@@ -1,23 +1,76 @@
-## For Xiaomi Gateway 2
+# XiaomiBluetoothHygrothermograph2 (LYWSD03MMC)
 
-##### This is BLE sensor, Xiaomi Gateway 2 supports only ZigBee devices.
+Version 3.0 API. Namespace `MiHomeLib.Devices`.
 
-## For Xiaomi Gateway 3
+## Gateway support
+
+- [Multimode Gateway](./Multimode-Gateway), [Multimode Gateway 2 China](./Multimode-Gateway-2-China) and [Global](./Multimode-Gateway-2-Global) through BLE reports. Gateway2 and Aqara Hub E1 do not provide this BLE path.
+
+Registered model identifiers are `miaomiaoce.sensor_ht` (PDID 1371).
+
+## Receiving reports
+
+Create the appropriate gateway using the linked setup page. Before discovery, subscribe with `gateway.OnDeviceDiscoveredAsync += device => XiaomiBluetoothHygrothermograph2WikiExample.OnDiscoveredAsync(device, "<device id>");`. Keep the gateway alive while listening. `DeviceId` is the SID for Gateway2 or DID for MQTT.
+
 ```csharp
-using var gw3 = new XiaomiGateway3("<gateway ip>", "<gateway token>");
+using System;
+using System.Threading.Tasks;
+using MiHomeLib.Devices;
+
+public static class XiaomiBluetoothHygrothermograph2WikiExample
 {
-    gw3.OnDeviceDiscovered += x =>
+    public static Task OnDiscoveredAsync(GatewaySubDeviceBase discovered, string deviceId)
     {
-        if(x is MiThMonitor2 device && device.Did == "<specific did here>")
+        if (discovered is not XiaomiBluetoothHygrothermograph2 device || device.DeviceId != deviceId)
+            return Task.CompletedTask;
+
+        Console.WriteLine(device);
+
+        device.OnTemperatureChangeAsync += previous =>
         {
-            Console.WriteLine(device.ToString());
+            var current = device.Temperature;
+            Console.WriteLine($"Temperature changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
 
-            device.OnTemperatureChange += (oldTh) => Console.WriteLine($"Temperature is {device.Temperature}");
-            device.OnHumidityChange += (oldHumidity) => Console.WriteLine($"Humidity is {device.Humidity}");
-            device.OnBatteryPercentChange += (oldBatteryPercent) => Console.Write($"Battery perce}nt is {device.BatteryPercent}");            
-        }
-    };
+        device.OnHumidityChangeAsync += previous =>
+        {
+            var current = device.Humidity;
+            Console.WriteLine($"Humidity changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
 
-    gw3.DiscoverDevices();
+        device.OnBatteryPercentChangeAsync += previous =>
+        {
+            var current = device.BatteryPercent;
+            Console.WriteLine($"BatteryPercent changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
+
+        return Task.CompletedTask;
+    }
 }
 ```
+
+Device properties hold received state. `LastTimeMessageReceived` is nullable UTC reception time, and `LastMessageSourceTimeUtc` is the source timestamp when supplied. These start as null. MQTT initial reads can fill available properties before discovery notification. Report availability depends on the gateway and firmware. For numeric fields, a default zero alone does not establish a valid reading.
+
+Live BLE readings arrive through broadcasts. Selected fields in `ToString()` display `Unknown` until first received, while numeric properties can still contain defaults. Subscribe to individual measurement events to establish initial values.
+
+## Device behavior
+
+Temperature is in degrees Celsius, humidity is a percentage and BatteryPercent is a percentage. The device sends BLE broadcasts; initialization does not read live measurements.
+
+## Properties
+
+- `string Mac`.
+- `float Temperature`.
+- `float Humidity`.
+- `byte BatteryPercent`.
+
+## Events
+
+- `Func<float, Task> OnTemperatureChangeAsync` — Raised on every report of the temperature, even if the value has not changed. The previous value is passed as an argument, the new one is in Temperature
+- `Func<float, Task> OnHumidityChangeAsync` — Raised on every report of the relative humidity, even if the value has not changed. The previous value is passed as an argument, the new one is in Humidity
+- `Func<byte, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. The previous value is passed as an argument, the new one is in BatteryPercent
+
+[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)

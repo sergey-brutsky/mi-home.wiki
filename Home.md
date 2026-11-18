@@ -1,15 +1,20 @@
 Please check the appropriate device/subdevice page in order to understand how to work with it.
 
+### Version 3.0
+
+* [Release notes and breaking changes](./Release-Notes-3.0)
+* [Migration guide](./Migration-3.0)
+
 ### Gateways
 * [Xiaomi Gateway 2](./Xiaomi-Gateway-2)
 * [Multimode Gateway](./Multimode-Gateway)
 * [Multimode Gateway 2 China](./Multimode-Gateway-2-China)
 * [Multimode Gateway 2 Global](./Multimode-Gateway-2-Global)
 * [Aqara Hub E1](./Aqara-Hub-E1-China)
-* [Xiaomi Gateway 3 (deprecated)](./Xiaomi-Gateway-3)
+* [Xiaomi Gateway 3 (legacy API name)](./Xiaomi-Gateway-3)
 
 ### Wi-Fi devices
-* [Air Humidifier (MJJSQ03DY)](./Air-Humidifier-(MJJSQ03DY))
+* [Air Humidifier API (CJJSQ01ZM, zhimi.humidifier.v1)](./Air-Humidifier-(MJJSQ03DY))
 * [Mi Robot Vacuum (SDJQR02RR)](./Mi-Robot-Vacuum-(SDJQR02RR))
 * [Mi Robot Mop 3C (B106CN)](./Mi-Robot-Mop3C-(B106CN))
 * [Xiaomi Robot Vacuum X20 Plus](./Xiaomi-Robot-Vacuum-X20-Plus)
@@ -24,6 +29,9 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Aqara Door/Window sensor (MCCGQ11LM)](./Aqara-Door-Window-sensor-(MCCGQ11LM))
 * [Xiaomi TH sensor (WSDCGQ01LM)](./Xiaomi-TH-sensor-(WSDCGQ01LM))
 * [Xiaomi TH sensor 2 (LYWSD03MMC)](./Xiaomi-TH-sensor-2-(LYWSD03MMC))
+* [Xiaomi TH sensor 3 (MJWSD05MMC)](./Xiaomi-TH-sensor-3-(MJWSD05MMC))
+* [Aqara Wireless Mini Switch (WXKG11LM)](./Aqara-Wireless-Mini-Switch-(WXKG11LM))
+* [Aqara Wireless Mini Switch E1 (WXKG20LM)](./Aqara-Wireless-Mini-Switch-E1-(WXKG20LM))
 * [Aqara TH sensor (WSDCGQ11LM)](./Aqara-TH-sensor-(WSDCGQ11LM))
 * [Aqara Water Leak sensor (SJCGQ11LM)](./Aqara-Water-Leak-sensor-(SJCGQ11LM))
 * [Xiaomi Motion sensor (RTCGQ01LM)](./Xiaomi-Motion-sensor-(RTCGQ01LM))

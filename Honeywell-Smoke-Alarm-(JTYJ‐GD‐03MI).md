@@ -1,37 +1,71 @@
-## For Xiaomi Gateway 2
+# XiaomiSmokeSensorGuard (JTYJ-GD-03MI)
 
-##### This is BLE sensor, Xiaomi Gateway 2 supports only ZigBee devices.
+Version 3.0 API. Namespace `MiHomeLib.Devices`.
 
-## For Multimode Gateway / Multimode Gateway 2
+## Gateway support
+
+- [Multimode Gateway](./Multimode-Gateway), [Multimode Gateway 2 China](./Multimode-Gateway-2-China) and [Global](./Multimode-Gateway-2-Global) through BLE reports. Gateway2 and Aqara Hub E1 do not provide this BLE path.
+
+Registered model identifiers are `lumi.sensor_smoke.mcn02` (PDID 2455).
+
+## Receiving reports
+
+Create the appropriate gateway using the linked setup page. Before discovery, subscribe with `gateway.OnDeviceDiscoveredAsync += device => XiaomiSmokeSensorGuardWikiExample.OnDiscoveredAsync(device, "<device id>");`. Keep the gateway alive while listening. `DeviceId` is the SID for Gateway2 or DID for MQTT.
 
 ```csharp
-using var gw = new MultimodeGateway("<gateway ip>", "<gateway token>", "<did>");
+using System;
+using System.Threading.Tasks;
+using MiHomeLib.Devices;
+
+public static class XiaomiSmokeSensorGuardWikiExample
 {
-    gw.OnDeviceDiscoveredAsync += d =>
+    public static Task OnDiscoveredAsync(GatewaySubDeviceBase discovered, string deviceId)
     {
-        if (d is XiaomiSmokeSensorGuard device && device.Did == "<specific did here>")
+        if (discovered is not XiaomiSmokeSensorGuard device || device.DeviceId != deviceId)
+            return Task.CompletedTask;
+
+        Console.WriteLine(device);
+
+        device.OnSmokeChangeAsync += previous =>
         {
-            Console.WriteLine(device.ToString());
+            var current = device.Smoke;
+            Console.WriteLine($"Smoke changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
 
-            // Old value passed as an argument, state can be SmokeDetected/NoSmokeDetected/Unknown
-            device.OnSmokeChangeAsync += oldValue =>
-            {
-                Console.WriteLine($"Smoke state is {device.Smoke}");
-                return Task.CompletedTask;
-            };
-
-            device.OnBatteryPercentChangeAsync += oldValue =>
-            {
-                Console.WriteLine($"Battery is {device.BatteryPercent}%");
-                return Task.CompletedTask;
-            };
-
-            // Mac address of the BLE device
-            Console.WriteLine($"Mac: {device.Mac}");
-        }
+        device.OnBatteryPercentChangeAsync += previous =>
+        {
+            var current = device.BatteryPercent;
+            Console.WriteLine($"BatteryPercent changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
 
         return Task.CompletedTask;
-    };
-
-    gw.DiscoverDevices();
+    }
 }
+```
+
+Device properties hold received state. `LastTimeMessageReceived` is nullable UTC reception time, and `LastMessageSourceTimeUtc` is the source timestamp when supplied. These start as null. MQTT initial reads can fill available properties before discovery notification. Report availability depends on the gateway and firmware. For numeric fields, a default zero alone does not establish a valid reading.
+
+Live BLE readings arrive through broadcasts. Selected fields in `ToString()` display `Unknown` until first received, while numeric properties can still contain defaults. Subscribe to individual measurement events to establish initial values.
+
+## Device behavior
+
+Smoke starts as Unknown. The smoke event passes the previous state and fires when the reported state changes.
+
+## Properties
+
+- `string Mac`.
+- `XiaomiSmokeSensorGuard.SmokeState Smoke`.
+- `byte BatteryPercent`.
+
+## Events
+
+- `Func<XiaomiSmokeSensorGuard.SmokeState, Task> OnSmokeChangeAsync` — Raised only when the smoke state changes. Passes the previous state, the new state is in Smoke.
+- `Func<byte, Task> OnBatteryPercentChangeAsync` — Raised on every battery report, including unchanged values. Passes the previous value, the new value is in BatteryPercent.
+
+## Value types
+
+- `SmokeState` values are `NoSmokeDetected = 0`, `SmokeDetected = 1`, `Unknown = -1`.
+
+[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)

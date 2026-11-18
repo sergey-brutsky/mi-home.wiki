@@ -1,13 +1,5 @@
-**This page is deprecated.**
+# Xiaomi Gateway 3 naming
 
-`XiaomiGateway3` class is marked as obsolete and will be removed in next releases.\
-It is a thin wrapper over `MultimodeGateway`, please use it instead.
+The XiaomiGateway3 wrapper has been removed from version 3.0. Use `MiHomeLib.MqttGateway.MultimodeGateway` for this gateway. Replace old constructors, typed discovery events and per-gateway device namespaces using the migration guide. Device discovery now uses OnDeviceDiscoveredAsync and the shared types in MiHomeLib.Devices.
 
-See [Multimode Gateway](./Multimode-Gateway) page for the up-to-date documentation.
-
-```csharp
-// Old (obsolete)
-using var gw3 = new XiaomiGateway3("<gateway ip>", "<gateway token>", "<did>");
-
-// New
-using var gw = new MultimodeGateway("<gateway ip>", "<gateway token>", "<did>");
+[Multimode Gateway setup and API](./Multimode-Gateway) · [Migration guide](./Migration-3.0) · [Release notes](./Release-Notes-3.0)

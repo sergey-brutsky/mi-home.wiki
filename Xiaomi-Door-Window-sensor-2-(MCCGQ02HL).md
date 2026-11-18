@@ -1,26 +1,81 @@
-## For Xiaomi Gateway 2
+# XiaomiDoorWindowSensor2 (MCCGQ02HL)
 
-##### This is BLE sensor, Xiaomi Gateway 2 supports only ZigBee devices.
+Version 3.0 API. Namespace `MiHomeLib.Devices`.
 
+## Gateway support
 
-## For Xiaomi Gateway 3
+- [Multimode Gateway](./Multimode-Gateway), [Multimode Gateway 2 China](./Multimode-Gateway-2-China) and [Global](./Multimode-Gateway-2-Global) through BLE reports. Gateway2 and Aqara Hub E1 do not provide this BLE path.
+
+Registered model identifiers are `isa.magnet.dw2hl` (PDID 2443).
+
+## Receiving reports
+
+Create the appropriate gateway using the linked setup page. Before discovery, subscribe with `gateway.OnDeviceDiscoveredAsync += device => XiaomiDoorWindowSensor2WikiExample.OnDiscoveredAsync(device, "<device id>");`. Keep the gateway alive while listening. `DeviceId` is the SID for Gateway2 or DID for MQTT.
 
 ```csharp
-using var gw3 = new XiaomiGateway3("<gateway ip>", "<gateway token>");
-{
-    gw3.OnDeviceDiscovered += x =>
-    {
-        if(x is XiaomiDoorWindowSensor2 device && device.Did == "<specific did here>")
-        {
-            Console.WriteLine(device.ToString());
-            // Contact can be Opened/Closed/Not closed after specific timeout (default 1 min) 
-            device.OnContactChange += (oldContactState) => Console.WriteLine($"Door/Window contact is {device.Contact}");
-            device.OnBatteryPercentChange += (oldBatteryValue) => Console.WriteLine($"Battery is {device.BatteryPercent}");
-            // Light can be discovered or not
-            device.OnLightChange += (oldLightValue) => Console.WriteLine($"Light is {device.Light}");
-        }
-    };
+using System;
+using System.Threading.Tasks;
+using MiHomeLib.Devices;
 
-    gw3.DiscoverDevices();
+public static class XiaomiDoorWindowSensor2WikiExample
+{
+    public static Task OnDiscoveredAsync(GatewaySubDeviceBase discovered, string deviceId)
+    {
+        if (discovered is not XiaomiDoorWindowSensor2 device || device.DeviceId != deviceId)
+            return Task.CompletedTask;
+
+        Console.WriteLine(device);
+
+        device.OnBatteryPercentChangeAsync += previous =>
+        {
+            var current = device.BatteryPercent;
+            Console.WriteLine($"BatteryPercent changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
+
+        device.OnContactChangeAsync += previous =>
+        {
+            var current = device.Contact;
+            Console.WriteLine($"Contact changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
+
+        device.OnLightChangeAsync += previous =>
+        {
+            var current = device.Light;
+            Console.WriteLine($"Light changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
+
+        return Task.CompletedTask;
+    }
 }
 ```
+
+Device properties hold received state. `LastTimeMessageReceived` is nullable UTC reception time, and `LastMessageSourceTimeUtc` is the source timestamp when supplied. These start as null. MQTT initial reads can fill available properties before discovery notification. Report availability depends on the gateway and firmware. For numeric fields, a default zero alone does not establish a valid reading.
+
+Live BLE readings arrive through broadcasts. Selected fields in `ToString()` display `Unknown` until first received, while numeric properties can still contain defaults. Subscribe to individual measurement events to establish initial values.
+
+## Device behavior
+
+Contact and Light start as Unknown. The NotClosedAfterConfiguredTimeout state is supplied by the sensor; this class does not provide a timeout-setting command.
+
+## Properties
+
+- `string Mac`.
+- `byte BatteryPercent`.
+- `XiaomiDoorWindowSensor2.ContactState Contact`.
+- `XiaomiDoorWindowSensor2.LightState Light`.
+
+## Events
+
+- `Func<byte, Task> OnBatteryPercentChangeAsync` — Raised on every battery report, including unchanged values. Passes the previous value, the new value is in BatteryPercent.
+- `Func<XiaomiDoorWindowSensor2.ContactState, Task> OnContactChangeAsync` — Raised only when contact changes. Passes the previous state, the new state is in Contact.
+- `Func<XiaomiDoorWindowSensor2.LightState, Task> OnLightChangeAsync` — Raised only when light changes. Passes the previous state, the new state is in Light.
+
+## Value types
+
+- `ContactState` values are `Open = 0`, `Closed = 1`, `NotClosedAfterConfiguredTimeout = 2`, `Unknown = -1`.
+- `LightState` values are `NoLight = 0`, `LightDiscovered = 1`, `Unknown = -1`.
+
+[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)

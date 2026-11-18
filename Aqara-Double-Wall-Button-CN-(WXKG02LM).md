@@ -1,63 +1,87 @@
-## For Xiaomi Gateway 2
+# AqaraDualWallWirelessSwitch (WXKG02LM)
+
+Version 3.0 API. Namespace `MiHomeLib.Devices`.
+
+## Gateway support
+
+- [Xiaomi Gateway 2](./Xiaomi-Gateway-2) through its local Zigbee protocol.
+- [Multimode Gateway](./Multimode-Gateway), [Multimode Gateway 2 China](./Multimode-Gateway-2-China), [Global](./Multimode-Gateway-2-Global) and [Aqara Hub E1](./Aqara-Hub-E1-China) through Lumi MQTT Zigbee reports.
+
+Registered model identifiers are `remote.b286acn01`, `lumi.remote.b286acn01`, `lumi.sensor_86sw2`, `lumi.sensor_86sw2.es1`.
+
+## Receiving reports
+
+Create the appropriate gateway using the linked setup page. Before discovery, subscribe with `gateway.OnDeviceDiscoveredAsync += device => AqaraDualWallWirelessSwitchWikiExample.OnDiscoveredAsync(device, "<device id>");`. Keep the gateway alive while listening. `DeviceId` is the SID for Gateway2 or DID for MQTT.
 
 ```csharp
-using var gw2 = new XiaomiGateway2("<gateway ip>", "<gateway token>");
+using System;
+using System.Threading.Tasks;
+using MiHomeLib.Devices;
+
+public static class AqaraDualWallWirelessSwitchWikiExample
 {
-    gw2.OnDeviceDiscoveredAsync += d =>
+    public static Task OnDiscoveredAsync(GatewaySubDeviceBase discovered, string deviceId)
     {
-        if (d is AqaraDualWallWirelessSwitch device && device.Sid == "<specific sid here>")
+        if (discovered is not AqaraDualWallWirelessSwitch device || device.DeviceId != deviceId)
+            return Task.CompletedTask;
+
+        Console.WriteLine(device);
+
+        device.OnButtonClickAsync += (button, action) =>
         {
-            Console.WriteLine(device.ToString());
+            Console.WriteLine($"OnButtonClickAsync received {button}, {action}");
+            return Task.CompletedTask;
+        };
 
-            // Left button
-            device.OnLeftClickAsync += () =>
-            {
-                Console.WriteLine("Left single click");
-                return Task.CompletedTask;
-            };
+        device.OnVoltageChangeAsync += previous =>
+        {
+            var current = device.Voltage;
+            Console.WriteLine($"Voltage changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
 
-            device.OnLeftDoubleClickAsync += () =>
-            {
-                Console.WriteLine("Left double click");
-                return Task.CompletedTask;
-            };
+        device.OnBatteryPercentChangeAsync += previous =>
+        {
+            var current = device.BatteryPercent;
+            Console.WriteLine($"BatteryPercent changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
 
-            device.OnLeftLongClickAsync += () =>
-            {
-                Console.WriteLine("Left long click");
-                return Task.CompletedTask;
-            };
-
-            // Right button
-            device.OnRightClickAsync += () =>
-            {
-                Console.WriteLine("Right single click");
-                return Task.CompletedTask;
-            };
-
-            device.OnRightDoubleClickAsync += () =>
-            {
-                Console.WriteLine("Right double click");
-                return Task.CompletedTask;
-            };
-
-            device.OnRightLongClickAsync += () =>
-            {
-                Console.WriteLine("Right long click");
-                return Task.CompletedTask;
-            };
-
-            // Battery voltage
-            Console.WriteLine($"Voltage: {device.Voltage}V");
-        }
+        device.OnChipTemperatureChangeAsync += previous =>
+        {
+            var current = device.ChipTemperature;
+            Console.WriteLine($"ChipTemperature changed from {previous} to {current}");
+            return Task.CompletedTask;
+        };
 
         return Task.CompletedTask;
-    };
-
-    gw2.DiscoverDevices();
+    }
 }
 ```
 
-## For Multimode Gateway / Multimode Gateway 2 / Aqara Hub E1
+Device properties hold received state. `LastTimeMessageReceived` is nullable UTC reception time, and `LastMessageSourceTimeUtc` is the source timestamp when supplied. These start as null. MQTT initial reads can fill available properties before discovery notification. Report availability depends on the gateway and firmware. For numeric fields, a default zero alone does not establish a valid reading.
 
-##### This device is not supported by these gateways yet. Please contribute to support.
+## Device behavior
+
+OnButtonClickAsync receives both the button and click type. This replaces the older separate left/right click events.
+
+## Properties
+
+- `float Voltage`.
+- `byte BatteryPercent` — Reported by Lumi MQTT gateways only, always 0 on Xiaomi Gateway 2
+- `bool BatteryLow` — True when Lumi MQTT gateways report a low battery, always false on Xiaomi Gateway 2
+- `byte ChipTemperature` — Reported by Lumi MQTT gateways only, always 0 on Xiaomi Gateway 2
+
+## Events
+
+- `Func<AqaraDualWallWirelessSwitch.Button, AqaraDualWallWirelessSwitch.ClickArg, Task> OnButtonClickAsync` — Raised when a button is pressed, the button and the kind of the press are passed as arguments
+- `Func<float, Task> OnVoltageChangeAsync` — Raised on every report of the voltage, even if the value has not changed. The previous value is passed as an argument, the new one is in Voltage
+- `Func<byte, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. The previous value is passed as an argument, the new one is in BatteryPercent
+- `Func<byte, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. The previous value is passed as an argument, the new one is in ChipTemperature
+
+## Value types
+
+- `Button` values are `Left = 0`, `Right = 1`, `Both = 2`.
+- `ClickArg` values are `SingleClick = 1`, `DoubleClick = 2`, `LongPressHold = 16`, `LongPressRelease = 17`.
+
+[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)

@@ -1,83 +1,126 @@
+# AqaraHubE1China (ZHWG16LM)
+
+Version 3.0 API. Namespace `MiHomeLib.MqttGateway`.
+
+## Setup
+
 Before working with this gateway you need to open telnet port, please [follow these instructions](https://gist.github.com/zvldz/1bd6b21539f84339c218f9427e022709#aqara-hub-e1-zhwg16lm-usb-stick).\
 Worked for me on firmwares 4.0.1_0001 and 4.0.1_0006.
 
 To be able to utilise gateway features like led control/accidental deletion control/wifi repeater you need to find out "did" (device id).\
-Check code bellow as an example
-```csharp
-var did = MiotGenericDevice.GetDeviceIdByIp("<device ip here>");
-```
 
-Get devices attached to the gateway
+## Discovery and lifetime
+
+The constructor requires local miio access and an MQTT broker on the gateway. Discovery also reads the gateway's local device tables through telnet. Obtain the gateway DID when using its own MIoT settings.
 
 ```csharp
-public static void Main()
+using System;
+using System.Threading.Tasks;
+using MiHomeLib.MqttGateway;
+
+public static class AqaraHubE1ChinaWikiExample
 {
-    using var gw = new AqaraHubE1China("ip", "token", "did");
+    public static async Task RunAsync(string ip, string token, string did)
     {
-        gw.OnDeviceDiscoveredAsync += d =>
+        using var gateway = new AqaraHubE1China(ip, token, did);
+        gateway.OnDeviceDiscoveredAsync += device =>
         {
-            Console.WriteLine($"Detected device {d}");
+            Console.WriteLine(device);
             return Task.CompletedTask;
         };
-
-        gw.DiscoverDevices();
+        gateway.OnConnectionLostAsync += () =>
+        {
+            Console.WriteLine("MQTT connection lost");
+            return Task.CompletedTask;
+        };
+        gateway.OnConnectionRestoredAsync += () =>
+        {
+            Console.WriteLine("MQTT connection restored");
+            return Task.CompletedTask;
+        };
+        await gateway.DiscoverDevicesAsync();
+        Console.ReadLine();
     }
-
-    Console.ReadLine();
 }
 ```
 
-MioT functions
+Use `await MiHomeLib.MiioDevices.MiotGenericDevice.GetDeviceIdByIpAsync(ip)` for optional local DID discovery. Network operations on gateway settings use Get/Set methods with Async counterparts. Metadata such as FirmwareVersion is obtained during miIO.info initialization.
+
+Repeated discovery retains known device objects. Subscribe to device events during discovery. MQTT reconnects automatically. GetDevices returns a snapshot list, and GetDeviceById/GetDeviceByDid return null for a missing or differently typed device. Aqara Hub E1 supports Zigbee discovery; Multimode gateway discovery also includes supported BLE and Mesh devices.
+
+Input buffers are bounded. Queue overflow can lose reports or button actions, and an affected discovery fails with IOException. Address the overload before retrying. Dispose the gateway at application shutdown. Executing application callbacks must finish themselves.
+
+Night-mode hours use (startHour, startMinute, endHour, endMinute). Hours are 0–23 and minutes 0–59. Hotspot SSID length is 0–32 characters and password length 0–50. Hotspot clients are returned as (ip, mac, name) tuples. Password reads return sensitive data.
+
+## Constructors
+
+- `AqaraHubE1China(string ip, string token, string did, int port = 1883)`.
+- `AqaraHubE1China(string ip, string token, string did, int port, ILoggerFactory loggerFactory)`.
+
+## Logging
+
+Pass an ILoggerFactory through the gateway constructor overload or set the default for subsequently created objects with `MiHomeLib.MiHomeLogging.SetLoggerFactory(loggerFactory)`. Logging providers are installed separately. Callback errors are logged, and Debug messages include protocol payloads. Review logs before sharing them.
+
+## Properties
+
+- `uint UptimeSeconds`.
+- `string MiioVersion`.
+- `string Mac`.
+- `string FirmwareVersion`.
+- `string Hardware`.
+- `MiotGenericDevice.WifiSettings Wifi`.
+- `MiotGenericDevice.NetifSettings Network`.
+
+## Events
+
+- `Func<GatewaySubDeviceBase, Task> OnDeviceDiscoveredAsync`.
+- `Func<Task> OnConnectionLostAsync` — Raised when the MQTT connection to the gateway is lost; the library reconnects by itself
+- `Func<Task> OnConnectionRestoredAsync` — Raised when the MQTT connection to the gateway is restored after a loss
+
+## Command example
+
+Calling this helper sends the illustrated command or settings to the selected device.
 
 ```csharp
-// Get device uptime
-Console.WriteLine(gw.UptimeSeconds);
+using System.Threading.Tasks;
+using MiHomeLib.MqttGateway;
 
-// Get device miio protocol version
-Console.WriteLine(gw.MiioVersion);
-
-// Get device miio protocol version
-Console.WriteLine(gw.FirmwareVersion);
-
-// Get device hardware version
-Console.WriteLine(gw.Hardware);
-
-// Get accidental deletion lock state
-Console.WriteLine(gw.AccidentalDeletionEnabled);
-
-// Set accidental deletion lock state
-gw.AccidentalDeletionEnabled = true;
-
-// Get night mode state (led will be turned off during 'night mode' hours)
-Console.WriteLine(gw.NightModeEnabled);
-
-// Set night mode state    
-gw.NightModeEnabled = true;
-
-// Get night mode effective hours
-Console.WriteLine(gw.NigtModeEffectiveHours);
-
-// Set night mode effective hours from 22:05 till 08:10
-gw.NigtModeEffectiveHours = (22, 5, 8, 10);
-
-// Get wifi hotspot mode state
-Console.WriteLine(gw.HotspotModeEnabled);
-
-// Set wifi hotspot mode state 
-gw.HotspotModeEnabled = true;
-
-// Get wifi hotspot name
-Console.WriteLine(gw.HotspotName);
-
-// Set wifi hotspot name
-gw.HotspotName = "Aqara_Hub_D657";
-
-// Get wifi hotspot password
-Console.WriteLine(gw.HotspotPassword);
-
-// Set wifi hotspot password
-gw.HotspotPassword = "password";
-
-// Get wifi clients connected to hotspot in format (ip, mac, name)
-Console.WriteLine(gw.HotspotClients);
+public static class AqaraHubE1ChinaControlWikiExample
+{
+    public static async Task ConfigureNightModeAsync(AqaraHubE1China gateway)
+    {
+        await gateway.SetNightModeEnabledAsync(true);
+        await gateway.SetNightModeEffectiveHoursAsync(((byte)22, (byte)5, (byte)8, (byte)10));
+    }
+}
 ```
+
+## Methods
+
+Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
+
+- `bool GetNightModeEnabled()` — Enable night mode (at night hours led will be turned off) Async counterpart `GetNightModeEnabledAsync`.
+- `void SetNightModeEnabled(bool value)` — Sets NightModeEnabled on the gateway. Async counterpart `SetNightModeEnabledAsync`.
+- `(byte, byte, byte, byte) GetNightModeEffectiveHours()` — Setup night mode hours in the format hh:mm-hh:mm Async counterpart `GetNightModeEffectiveHoursAsync`.
+- `void SetNightModeEffectiveHours((byte, byte, byte, byte) value)` — Sets NightModeEffectiveHours on the gateway. Async counterpart `SetNightModeEffectiveHoursAsync`.
+- `bool GetHotspotModeEnabled()` — Enable hotspot mode (act as a wifi repiter) Async counterpart `GetHotspotModeEnabledAsync`.
+- `void SetHotspotModeEnabled(bool value)` — Sets HotspotModeEnabled on the gateway. Async counterpart `SetHotspotModeEnabledAsync`.
+- `string GetHotspotName()` — Change hotspot name (SSID) Async counterpart `GetHotspotNameAsync`.
+- `void SetHotspotName(string value)` — Sets HotspotName on the gateway. Async counterpart `SetHotspotNameAsync`.
+- `string GetHotspotPassword()` — Change hotspot password 0-50 symbols Async counterpart `GetHotspotPasswordAsync`.
+- `void SetHotspotPassword(string value)` — Sets HotspotPassword on the gateway. Async counterpart `SetHotspotPasswordAsync`.
+- `(string, string, string)[] GetHotspotClients()` — Hotspot clients list in the format [(ip, mac, name)] Async counterpart `GetHotspotClientsAsync`.
+- `void DiscoverDevices()` — Same as DiscoverDevicesAsync, blocks until the discovery has finished. Exceptions are thrown as they are, not wrapped into an AggregateException Async counterpart `DiscoverDevicesAsync`.
+- `string DecodeMacAddress(string mac)`.
+- `bool GetAccidentalDeletionEnabled()` — Enable lock to prevent accidental gateway deletion from you smart home system Async counterpart `GetAccidentalDeletionEnabledAsync`.
+- `void SetAccidentalDeletionEnabled(bool value)` — Sets the gateway's accidental-deletion lock. Async counterpart `SetAccidentalDeletionEnabledAsync`.
+- `List<GatewaySubDeviceBase> GetDevices()` — Sub-devices found so far
+- `MqttGatewayBase.T GetDeviceById<T>(string deviceId)`.
+- `MqttGatewayBase.T GetDeviceByDid<T>(string did)`.
+
+## Related value types
+
+- `MiotGenericDevice.WifiSettings` contains `string Ssid`, `string Bssid`, `int Rssi`, `int Freq`.
+- `MiotGenericDevice.NetifSettings` contains `string Ip`, `string Mask`, `string Gateway`.
+
+[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)

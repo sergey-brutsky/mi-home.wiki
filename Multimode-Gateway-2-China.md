@@ -1,88 +1,123 @@
+# MultimodeGateway2China (DMWG03LM)
+
+Version 3.0 API. Namespace `MiHomeLib.MqttGateway`.
+
+## Setup
+
 Before working with this gateway you need to open telnet, expose MQTT broker and extract token, please [follow these instructions](https://github.com/sergey-brutsky/mi-home#setup-xiaomi-multimode-gateway-same-for-multimode-gateway-2).
 
 To be able to utilise gateway features like led control/access mode you need to find out "did" (device id) of the gateway.\
-Check code bellow as an example
-```csharp
-var did = MiotGenericDevice.GetDeviceIdByIp("<gateway ip here>");
-```
 
-Get devices attached to the gateway
+## Discovery and lifetime
+
+The constructor requires local miio access and an MQTT broker on the gateway. Discovery also reads the gateway's local device tables through telnet. Obtain the gateway DID when using its own MIoT settings.
 
 ```csharp
-public static void Main()
+using System;
+using System.Threading.Tasks;
+using MiHomeLib.MqttGateway;
+
+public static class MultimodeGateway2ChinaWikiExample
 {
-    using var gw = new MultimodeGateway2China("<gateway ip>", "<gateway token>", "<did>");
+    public static async Task RunAsync(string ip, string token, string did)
     {
-        gw.OnDeviceDiscoveredAsync += d =>
+        using var gateway = new MultimodeGateway2China(ip, token, did);
+        gateway.OnDeviceDiscoveredAsync += device =>
         {
-            Console.WriteLine($"Detected device {d}");
+            Console.WriteLine(device);
             return Task.CompletedTask;
         };
-
-        gw.DiscoverDevices();
+        gateway.OnConnectionLostAsync += () =>
+        {
+            Console.WriteLine("MQTT connection lost");
+            return Task.CompletedTask;
+        };
+        gateway.OnConnectionRestoredAsync += () =>
+        {
+            Console.WriteLine("MQTT connection restored");
+            return Task.CompletedTask;
+        };
+        await gateway.DiscoverDevicesAsync();
+        Console.ReadLine();
     }
-
-    Console.ReadLine();
 }
 ```
 
-Get discovered devices later
+Use `await MiHomeLib.MiioDevices.MiotGenericDevice.GetDeviceIdByIpAsync(ip)` for optional local DID discovery. Network operations on gateway settings use Get/Set methods with Async counterparts. Metadata such as FirmwareVersion is obtained during miIO.info initialization.
+
+Repeated discovery retains known device objects. Subscribe to device events during discovery. MQTT reconnects automatically. GetDevices returns a snapshot list, and GetDeviceById/GetDeviceByDid return null for a missing or differently typed device. Aqara Hub E1 supports Zigbee discovery; Multimode gateway discovery also includes supported BLE and Mesh devices.
+
+Input buffers are bounded. Queue overflow can lose reports or button actions, and an affected discovery fails with IOException. Address the overload before retrying. Dispose the gateway at application shutdown. Executing application callbacks must finish themselves.
+
+DND times use (startHour, startMinute, endHour, endMinute), with hours 0–23 and minutes 0–59. Indicator brightness is 0–100. AccessMode changes the hub connection type.
+
+## Constructors
+
+- `MultimodeGateway2China(string ip, string token, string did, int port = 1883)`.
+- `MultimodeGateway2China(string ip, string token, string did, int port, ILoggerFactory loggerFactory)`.
+
+## Logging
+
+Pass an ILoggerFactory through the gateway constructor overload or set the default for subsequently created objects with `MiHomeLib.MiHomeLogging.SetLoggerFactory(loggerFactory)`. Logging providers are installed separately. Callback errors are logged, and Debug messages include protocol payloads. Review logs before sharing them.
+
+## Properties
+
+- `uint UptimeSeconds`.
+- `string MiioVersion`.
+- `string Mac`.
+- `string FirmwareVersion`.
+- `string Hardware`.
+- `MiotGenericDevice.WifiSettings Wifi`.
+- `MiotGenericDevice.NetifSettings Network`.
+
+## Events
+
+- `Func<GatewaySubDeviceBase, Task> OnDeviceDiscoveredAsync`.
+- `Func<Task> OnConnectionLostAsync` — Raised when the MQTT connection to the gateway is lost; the library reconnects by itself
+- `Func<Task> OnConnectionRestoredAsync` — Raised when the MQTT connection to the gateway is restored after a loss
+
+## Command example
+
+Calling this helper sends the illustrated command or settings to the selected device.
 
 ```csharp
-// All discovered devices
-foreach (var device in gw.GetDevices()) Console.WriteLine(device);
+using System.Threading.Tasks;
+using MiHomeLib.MqttGateway;
 
-// Specific device by did (returns null if not found or type mismatch)
-var relay = gw.GetDeviceByDid<AqaraT1WithNeutral>("<did>");
+public static class MultimodeGateway2ChinaControlWikiExample
+{
+    public static async Task ConfigureDndAsync(MultimodeGateway2China gateway)
+    {
+        await gateway.SetDoNotDisturbModeEnabledAsync(true);
+        await gateway.SetDoNotDisturbEffectiveTimeAsync(((ushort)22, (ushort)5, (ushort)8, (ushort)10));
+    }
+}
 ```
 
-MioT functions
+## Methods
 
-```csharp
-// Get device uptime
-Console.WriteLine(gw.UptimeSeconds);
+Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
 
-// Get device miio protocol version
-Console.WriteLine(gw.MiioVersion);
+- `MultimodeGateway2Base.AccessModeValue GetAccessMode()` — Gateway connection type: LAN, Wireless 2G, Wireless 5G Async counterpart `GetAccessModeAsync`.
+- `void SetAccessMode(MultimodeGateway2Base.AccessModeValue value)` — Sets AccessMode on the gateway. Async counterpart `SetAccessModeAsync`.
+- `bool GetDoNotDisturbModeEnabled()` — Do not distirb mode enable/disable, affects only led indicator glow in specific hours Async counterpart `GetDoNotDisturbModeEnabledAsync`.
+- `void SetDoNotDisturbModeEnabled(bool value)` — Sets DoNotDisturbModeEnabled on the gateway. Async counterpart `SetDoNotDisturbModeEnabledAsync`.
+- `(ushort, ushort, ushort, ushort) GetDoNotDisturbEffectiveTime()` — Time when led indicator will be off when do not disturb mode enabled Async counterpart `GetDoNotDisturbEffectiveTimeAsync`.
+- `void SetDoNotDisturbEffectiveTime((ushort, ushort, ushort, ushort) value)` — Sets DoNotDisturbEffectiveTime on the gateway. Async counterpart `SetDoNotDisturbEffectiveTimeAsync`.
+- `ushort GetLedIndicatorBrightness()` — Led indicator brightness is in range 0 - 100 Async counterpart `GetLedIndicatorBrightnessAsync`.
+- `void SetLedIndicatorBrightness(ushort value)` — Sets LedIndicatorBrightness on the gateway. Async counterpart `SetLedIndicatorBrightnessAsync`.
+- `void DiscoverDevices()` — Same as DiscoverDevicesAsync, blocks until the discovery has finished. Exceptions are thrown as they are, not wrapped into an AggregateException Async counterpart `DiscoverDevicesAsync`.
+- `string DecodeMacAddress(string mac)`.
+- `bool GetAccidentalDeletionEnabled()` — Enable lock to prevent accidental gateway deletion from you smart home system Async counterpart `GetAccidentalDeletionEnabledAsync`.
+- `void SetAccidentalDeletionEnabled(bool value)` — Sets the gateway's accidental-deletion lock. Async counterpart `SetAccidentalDeletionEnabledAsync`.
+- `List<GatewaySubDeviceBase> GetDevices()` — Sub-devices found so far
+- `MqttGatewayBase.T GetDeviceById<T>(string deviceId)`.
+- `MqttGatewayBase.T GetDeviceByDid<T>(string did)`.
 
-// Get device firmware version
-Console.WriteLine(gw.FirmwareVersion);
+## Related value types
 
-// Get device hardware version
-Console.WriteLine(gw.Hardware);
+- `MiotGenericDevice.WifiSettings` contains `string Ssid`, `string Bssid`, `int Rssi`, `int Freq`.
+- `MiotGenericDevice.NetifSettings` contains `string Ip`, `string Mask`, `string Gateway`.
+- `MultimodeGateway2Base.AccessModeValue` values are `LAN = 0`, `Wireless2G = 1`, `Wireless5G = 2`.
 
-// Get accidental deletion lock state
-Console.WriteLine(gw.AccidentalDeletionEnabled);
-
-// Set accidental deletion lock state
-gw.AccidentalDeletionEnabled = true;
-
-// Get connection type: LAN, Wireless2G, Wireless5G
-Console.WriteLine(gw.AccessMode);
-
-// Set connection type
-gw.AccessMode = MultimodeGateway2Base.AccessModeValue.Wireless5G;
-
-// Get do not disturb mode state (led indicator is off during specific hours)
-Console.WriteLine(gw.DoNotDisturbModeEnabled);
-
-// Set do not disturb mode state
-gw.DoNotDisturbModeEnabled = true;
-
-// Get do not disturb effective time
-Console.WriteLine(gw.DoNotDisturbEffectiveTime);
-
-// Set do not disturb effective time from 22:05 till 08:10
-gw.DoNotDisturbEffectiveTime = (22, 5, 8, 10);
-
-// Get led indicator brightness 0-100
-Console.WriteLine(gw.LedIndicatorBrightness);
-
-// Set led indicator brightness
-gw.LedIndicatorBrightness = 50;
-```
-
-Logging (optional)
-
-```csharp
-MultimodeGateway2China.SetLoggerFactory(LoggerFactory.Create(builder => builder.AddConsole()));
+[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)

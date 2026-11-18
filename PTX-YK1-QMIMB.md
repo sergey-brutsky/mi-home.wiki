@@ -1,39 +1,65 @@
-## For Xiaomi Gateway 2
+# PtxWirelessSwitchBle (PTX-YK1-QMIMB)
 
-##### This is BLE device, Xiaomi Gateway 2 supports only ZigBee devices.
+Version 3.0 API. Namespace `MiHomeLib.Devices`.
 
-## For Multimode Gateway / Multimode Gateway 2
+## Gateway support
+
+- [Multimode Gateway](./Multimode-Gateway), [Multimode Gateway 2 China](./Multimode-Gateway-2-China) and [Global](./Multimode-Gateway-2-Global) through BLE reports. Gateway2 and Aqara Hub E1 do not provide this BLE path.
+
+Registered model identifiers are `090615.remote.btsw1` (PDID 14523).
+
+## Receiving reports
+
+Create the appropriate gateway using the linked setup page. Before discovery, subscribe with `gateway.OnDeviceDiscoveredAsync += device => PtxWirelessSwitchBleWikiExample.OnDiscoveredAsync(device, "<device id>");`. Keep the gateway alive while listening. `DeviceId` is the SID for Gateway2 or DID for MQTT.
 
 ```csharp
-using var gw = new MultimodeGateway("<gateway ip>", "<gateway token>", "<did>");
+using System;
+using System.Threading.Tasks;
+using MiHomeLib.Devices;
+
+public static class PtxWirelessSwitchBleWikiExample
 {
-    gw.OnDeviceDiscoveredAsync += d =>
+    public static Task OnDiscoveredAsync(GatewaySubDeviceBase discovered, string deviceId)
     {
-        if (d is PtxWirelessSwitchBle device && device.Did == "<specific did here>")
+        if (discovered is not PtxWirelessSwitchBle device || device.DeviceId != deviceId)
+            return Task.CompletedTask;
+
+        Console.WriteLine(device);
+
+        device.OnClickAsync += action =>
         {
-            Console.WriteLine(device.ToString());
+            Console.WriteLine($"OnClickAsync received {action}");
+            return Task.CompletedTask;
+        };
 
-            // Click type can be SingleClick/DoubleClick/LongPressClick (press & hold more than 5 seconds)
-            device.OnClickAsync += clickArg =>
-            {
-                Console.WriteLine($"Click: {clickArg}");
-                return Task.CompletedTask;
-            };
-
-            // Unfortunately battery percentage is not available for this device,
-            // only "low battery" event is exposed
-            device.OnLowBatteryAsync += () =>
-            {
-                Console.WriteLine("Low battery");
-                return Task.CompletedTask;
-            };
-
-            // Mac address of the BLE device
-            Console.WriteLine($"Mac: {device.Mac}");
-        }
+        device.OnLowBatteryAsync += () =>
+        {
+            Console.WriteLine("OnLowBatteryAsync");
+            return Task.CompletedTask;
+        };
 
         return Task.CompletedTask;
-    };
-
-    gw.DiscoverDevices();
+    }
 }
+```
+
+Device properties hold received state. `LastTimeMessageReceived` is nullable UTC reception time, and `LastMessageSourceTimeUtc` is the source timestamp when supplied. These start as null. MQTT initial reads can fill available properties before discovery notification. Report availability depends on the gateway and firmware. For numeric fields, a default zero alone does not establish a valid reading.
+
+## Device behavior
+
+OnLowBatteryAsync is the available battery indication. The public API exposes click actions and low-battery notifications. LongPressClick corresponds to the long-press action reported by the device.
+
+## Properties
+
+- `string Mac`.
+
+## Events
+
+- `Func<PtxWirelessSwitchBle.ClickArg, Task> OnClickAsync` — Value of click type passed as a parameter
+- `Func<Task> OnLowBatteryAsync` — Low battery event
+
+## Value types
+
+- `ClickArg` values are `SingleClick = 1012`, `DoubleClick = 1013`, `LongPressClick = 1014`.
+
+[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
