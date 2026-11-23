@@ -6,6 +6,7 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Migration guide](./Migration-3.0)
 
 ### Gateways
+* [Gateway setup with MiHomeSetup (check/setup commands)](./Gateway-Setup)
 * [Xiaomi Gateway 2](./Xiaomi-Gateway-2)
 * [Multimode Gateway](./Multimode-Gateway)
 * [Multimode Gateway 2 China](./Multimode-Gateway-2-China)

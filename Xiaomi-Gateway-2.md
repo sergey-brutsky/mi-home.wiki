@@ -4,8 +4,7 @@ Version 3.0 API. Namespace `MiHomeLib.XiaomiGateway2`.
 
 ## Setup
 
-For subdevice write commands, enable **development mode** on the gateway. Please [follow these instructions](https://www.domoticz.com/wiki/Xiaomi_Gateway_(Aqara)).\
-Also check warnings about closed multicast ports, LAN requirements and virtual network adapters in the [project's README](https://github.com/sergey-brutsky/mi-home#setup-xiaomi-gateway-2).
+Enable LAN access and verify native UDP discovery with MiHomeSetup. See the [gateway setup guide](./Gateway-Setup#xiaomi-gateway-2) for `make gw check/setup`, credentials, disabling LAN access for testing and multicast troubleshooting.
 
 ## Discovery and lifetime
 

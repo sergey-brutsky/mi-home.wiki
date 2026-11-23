@@ -4,10 +4,7 @@ Version 3.0 API. Namespace `MiHomeLib.MqttGateway`.
 
 ## Setup
 
-Before working with this gateway you need to open telnet port, please [follow these instructions](https://gist.github.com/zvldz/1bd6b21539f84339c218f9427e022709#aqara-hub-e1-zhwg16lm-usb-stick).\
-Worked for me on firmwares 4.0.1_0001 and 4.0.1_0006.
-
-To be able to utilise gateway features like led control/accidental deletion control/wifi repeater you need to find out "did" (device id).\
+Prepare MQTT and passwordless administrative Telnet with MiHomeSetup. See the [gateway setup guide](./Gateway-Setup#multimode-gateway-multimode-gateway-2-and-aqara-hub-e1) for `make gw check/setup`, supported firmware, token/key options and troubleshooting. Gateway miIO features also require its DID (device ID), as used in the API example below.
 
 ## Discovery and lifetime
 

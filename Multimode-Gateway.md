@@ -4,9 +4,7 @@ Version 3.0 API. Namespace `MiHomeLib.MqttGateway`.
 
 ## Setup
 
-Before working with this gateway you need to open telnet, expose MQTT broker and extract token, please [follow these instructions](https://github.com/sergey-brutsky/mi-home#setup-xiaomi-multimode-gateway-same-for-multimode-gateway-2).
-
-To be able to utilise gateway features like led control/arming mode you need to find out "did" (device id) of the gateway.\
+Prepare MQTT and passwordless administrative Telnet with MiHomeSetup. See the [gateway setup guide](./Gateway-Setup#multimode-gateway-multimode-gateway-2-and-aqara-hub-e1) for `make gw check/setup`, supported firmware, token/key options and troubleshooting. Gateway miIO features also require its DID (device ID), as used in the API example below.
 
 ## Discovery and lifetime
 
