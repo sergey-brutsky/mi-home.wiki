@@ -1,9 +1,3 @@
-# Xiaomi Mesh Double Wall Switch (DHKG02CM)
-
-## XiaomiMeshWallSwitchDoubleOpen (DHKG02ZM / DHKG02CM)
-
-MiHomeLib 3.x API. Namespace `MiHomeLib.Devices`.
-
 The device is listed in the MIoT catalog as `DHKG02ZM`; some physical units are marked `DHKG02CM`.
 
 ## Gateway support
