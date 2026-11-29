@@ -15,7 +15,7 @@ Please check the appropriate device/subdevice page in order to understand how to
 * [Xiaomi Gateway 3 (legacy API name)](./Xiaomi-Gateway-3)
 
 ### Wi-Fi devices
-* [Air Humidifier API (CJJSQ01ZM, zhimi.humidifier.v1)](./Air-Humidifier-(MJJSQ03DY))
+* [Air Humidifier API (CJJSQ01ZM, zhimi.humidifier.v1)](./Air-Humidifier-(CJJSQ01ZM))
 * [Mi Robot Vacuum (SDJQR02RR)](./Mi-Robot-Vacuum-(SDJQR02RR))
 * [Mi Robot Mop 3C (B106CN)](./Mi-Robot-Mop3C-(B106CN))
 * [Xiaomi Robot Vacuum X20 Plus](./Xiaomi-Robot-Vacuum-X20-Plus)
