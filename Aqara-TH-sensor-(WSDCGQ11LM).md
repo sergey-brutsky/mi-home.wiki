@@ -108,3 +108,18 @@ Temperature is in degrees Celsius, humidity is a percentage and Pressure is in h
 - `Func<byte, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. The previous value is passed as an argument, the new one is in ChipTemperature
 
 [Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+
+## Calling from synchronous code
+
+Synchronous gateway discovery is obsolete in MiHomeLib 3.5 and is scheduled for removal in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes a configured compatible `gateway` and the device's identifier in `deviceId`.
+
+```csharp
+gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
+var device = gateway.GetDeviceById<AqaraTemperatureHumiditySensor>(deviceId);
+if (device is not null) Console.WriteLine(device.Pressure);
+```
+
+MiHomeLib does not capture the caller's synchronization context for its internal awaits. Blocking still occupies the calling thread; prefer asynchronous code in UI applications and avoid blocking handlers that need that same thread. `GetAwaiter().GetResult()` throws the original exception directly.
+
+See the [4.0 migration guide](Migration-4.0).

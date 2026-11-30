@@ -112,3 +112,18 @@ The four-button class derives from AqaraOppleWirelesSwitch. Buttons 1 through 4 
 - `AqaraOppleWirelesSwitch.ClickArg` values are `SingleClick = 1`, `DoubleClick = 2`, `TripleClick = 3`, `LongPressHold = 16`, `LongPressRelease = 17`.
 
 [Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+
+## Calling from synchronous code
+
+Synchronous gateway discovery is obsolete in MiHomeLib 3.5 and is scheduled for removal in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes a configured compatible `gateway` and the device's identifier in `deviceId`.
+
+```csharp
+gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
+var device = gateway.GetDeviceById<AqaraOppleFourButtonsWirelessSwitch>(deviceId);
+if (device is not null) Console.WriteLine(device.BatteryPercent);
+```
+
+MiHomeLib does not capture the caller's synchronization context for its internal awaits. Blocking still occupies the calling thread; prefer asynchronous code in UI applications and avoid blocking handlers that need that same thread. `GetAwaiter().GetResult()` throws the original exception directly.
+
+See the [4.0 migration guide](Migration-4.0).

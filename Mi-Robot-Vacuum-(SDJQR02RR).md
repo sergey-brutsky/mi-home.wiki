@@ -80,3 +80,18 @@ Async counterparts perform the same operation and return a Task or Task result. 
 - `DeviceStatus` contains `XiaomiRobotVacuumCleanerV1.Status State`, `int BatteryPercent`, `int FanPower`, `int CleaningSeconds`, `float CleanedAreaSquareMeters`.
 
 [Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+
+## Calling from synchronous code
+
+Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized `XiaomiRobotVacuumCleanerV1` named `device`.
+
+```csharp
+device.StartCleaningAsync().GetAwaiter().GetResult();
+var value = device.GetStatusAsync().GetAwaiter().GetResult();
+Console.WriteLine(value);
+```
+
+MiHomeLib does not capture the caller's synchronization context for its internal awaits. Blocking still occupies the calling thread; prefer asynchronous code in UI applications and avoid blocking handlers that need that same thread. `GetAwaiter().GetResult()` throws the original exception directly.
+
+See the [4.0 migration guide](Migration-4.0).

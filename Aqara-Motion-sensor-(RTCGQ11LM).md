@@ -83,12 +83,13 @@ Device properties hold received state. `LastTimeMessageReceived` is nullable UTC
 
 ## Device behavior
 
-Lux is illuminance in lux. MotionDate is a nullable local timestamp. MQTT no-motion timers start before the motion callback and restart on each motion. The periods are 60, 120, 180, 300, 600 and 1800 seconds. Gateway2 supplies no-motion reports itself.
+Lux is illuminance in lux. MotionDateUtc is the UTC timestamp of the last motion report. MQTT no-motion timers start before the motion callback and restart on each motion. The periods are 60, 120, 180, 300, 600 and 1800 seconds. Gateway2 supplies no-motion reports itself.
 
 ## Properties
 
 - `int Lux` — Illuminance in lux, 0 until the first report
-- `DateTime? MotionDate` — Local time of the last detected motion, null until the first one
+- `DateTime? MotionDateUtc` — UTC reception time of the last motion report, null until the first one
+- `DateTime? MotionDate` — Local reception time of the last motion report, obsolete since 3.5
 - `float Voltage`.
 - `byte BatteryPercent` — Reported by Lumi MQTT gateways only, always 0 on Xiaomi Gateway 2
 - `byte LinkQuality` — Reported by Lumi MQTT gateways only, always 0 on Xiaomi Gateway 2
@@ -105,3 +106,19 @@ Lux is illuminance in lux. MotionDate is a nullable local timestamp. MQTT no-mot
 - `Func<byte, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. The previous value is passed as an argument, the new one is in ChipTemperature
 
 [Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+
+## Calling from synchronous code
+
+Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized compatible `gateway` and a `deviceId`.
+
+```csharp
+gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
+var device = gateway.GetDeviceById<AqaraSmartHumanBodySensor>(deviceId);
+if (device is not null)
+    Console.WriteLine(device.MotionDateUtc);
+```
+
+MiHomeLib does not capture the caller's synchronization context for its internal awaits. Blocking still occupies the calling thread; prefer asynchronous code in UI applications and avoid blocking handlers that need that same thread. `GetAwaiter().GetResult()` throws the original exception directly.
+
+See the [4.0 migration guide](Migration-4.0).
