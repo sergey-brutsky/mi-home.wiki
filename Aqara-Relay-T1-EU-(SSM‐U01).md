@@ -1,6 +1,6 @@
 # AqaraT1WithNeutral (SSM-U01)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -26,23 +26,21 @@ public static class AqaraT1WithNeutralWikiExample
 
         Console.WriteLine(device);
 
-        device.OnStateChangeAsync += () =>
+        device.OnStateChangeAsync += change =>
         {
-            Console.WriteLine($"OnStateChangeAsync — State {device.State}");
+            Console.WriteLine($"OnStateChangeAsync — State {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnLoadPowerChangeAsync += previous =>
+        device.OnLoadPowerChangeAsync += change =>
         {
-            var current = device.LoadPower;
-            Console.WriteLine($"LoadPower changed from {previous} to {current}");
+            Console.WriteLine($"LoadPower changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnPowerConsumptionChangeAsync += previous =>
+        device.OnPowerConsumptionChangeAsync += change =>
         {
-            var current = device.PowerConsumption;
-            Console.WriteLine($"PowerConsumption changed from {previous} to {current}");
+            Console.WriteLine($"PowerConsumption changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -69,9 +67,9 @@ The hardware check returned a successful write_rsp with the request ID followed 
 
 ## Events
 
-- `Func<Task> OnStateChangeAsync` — Raised only when the relay state changes. The new state is in State.
-- `Func<float, Task> OnLoadPowerChangeAsync` — Raised on every report, including unchanged values. Passes the previous value in watts; the new value is in LoadPower.
-- `Func<float, Task> OnPowerConsumptionChangeAsync` — Raised on every report, including unchanged values. Passes the previous value in kWh; the new value is in PowerConsumption.
+- `Func<ValueChange<RelayState>, Task> OnStateChangeAsync` — Raised only when the relay state changes. `Current` holds the new state and `Previous` the state before the report.
+- `Func<ValueChange<float>, Task> OnLoadPowerChangeAsync` — Raised on every report, including unchanged values. `Previous` and `Current` carry the values before and after the report; `TimestampUtc` is the reception time.
+- `Func<ValueChange<float>, Task> OnPowerConsumptionChangeAsync` — Raised on every report, including unchanged values. `Previous` and `Current` carry the values before and after the report; `TimestampUtc` is the reception time.
 
 ## Command example
 
@@ -89,14 +87,14 @@ public static class AqaraT1WithNeutralControlWikiExample
 
 ## Methods
 
-Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
+All methods are asynchronous and accept an optional `CancellationToken`. Synchronous methods were removed in 4.0.
 
-- `void PowerOn()`. Async counterpart `PowerOnAsync`.
-- `void PowerOff()`. Async counterpart `PowerOffAsync`.
-- `void ToggleState()`. Async counterpart `ToggleStateAsync`.
-- `void SetPowerMemoryState(AqaraT1WithNeutral.PowerMemoryState state)`. Async counterpart `SetPowerMemoryStateAsync`.
-- `void SetPowerMode(AqaraT1WithNeutral.PowerMode mode)`. Async counterpart `SetPowerModeAsync`.
-- `void SetPowerOverloadThreshold(int threshold)` — Sets the power-overload threshold. Async counterpart `SetPowerOverloadThresholdAsync`.
+- `Task PowerOnAsync(CancellationToken cancellationToken = default)`.
+- `Task PowerOffAsync(CancellationToken cancellationToken = default)`.
+- `Task ToggleStateAsync(CancellationToken cancellationToken = default)`.
+- `Task SetPowerMemoryStateAsync(AqaraT1WithNeutral.PowerMemoryState state, CancellationToken cancellationToken = default)`.
+- `Task SetPowerModeAsync(AqaraT1WithNeutral.PowerMode mode, CancellationToken cancellationToken = default)`.
+- `Task SetPowerOverloadThresholdAsync(int threshold, CancellationToken cancellationToken = default)` — Sets the power-overload threshold.
 
 ## Value types
 
@@ -104,14 +102,18 @@ Async counterparts perform the same operation and return a Task or Task result. 
 - `PowerMemoryState` values are `PowerOff = 0`, `Previous = 1`.
 - `PowerMode` values are `Momentary = 1`, `Toggle = 2`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized `AqaraT1WithNeutral` named `device`. The property shows the latest state received from the gateway.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example builds the objects it needs and blocks on the asynchronous calls. The property shows the latest state received from the gateway.
 
 ```csharp
+var gateway = new MiHomeLib.MqttGateway.MultimodeGateway(ip, token);
+gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
+var device = gateway.GetDeviceById<AqaraT1WithNeutral>(did);
+if (device is null) return;
 device.PowerOnAsync().GetAwaiter().GetResult();
 var value = device.State;
 Console.WriteLine(value);

@@ -145,4 +145,4 @@ Some Gateway 2 hardware revisions can have closed multicast ports even after ena
 
 **A stale `/tmp/mihome-setup.lock` remains.** Confirm that no MiHomeSetup operation is still running before removing the directory through Telnet. Other applications do not use this lock; avoid concurrent preparation by Home Assistant and MiHomeSetup.
 
-See also: [gateway API pages](./Home#gateways), [migration guide](./Migration-3.0), and the [MiHomeSetup implementation notes](https://github.com/sergey-brutsky/mi-home/blob/master/MiHomeSetup/README.md).
+See also: [gateway API pages](./Home#gateways), [migration guide](./Migration-4.0), and the [MiHomeSetup implementation notes](https://github.com/sergey-brutsky/mi-home/blob/master/MiHomeSetup/README.md).

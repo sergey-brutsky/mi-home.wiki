@@ -1,6 +1,6 @@
 # AqaraCubeSensor (MFKZQ01LM)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -33,17 +33,15 @@ public static class AqaraCubeSensorWikiExample
             return Task.CompletedTask;
         };
 
-        device.OnVoltageChangeAsync += previous =>
+        device.OnVoltageChangeAsync += change =>
         {
-            var current = device.Voltage;
-            Console.WriteLine($"Voltage changed from {previous} to {current}");
+            Console.WriteLine($"Voltage changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnBatteryPercentChangeAsync += previous =>
+        device.OnBatteryPercentChangeAsync += change =>
         {
-            var current = device.BatteryPercent;
-            Console.WriteLine($"BatteryPercent changed from {previous} to {current}");
+            Console.WriteLine($"BatteryPercent changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -68,24 +66,25 @@ The cube reports actions through OnStatusChangedAsync. For rotation, Rotate.Shif
 ## Events
 
 - `Func<AqaraCubeSensor.CubeStatus, Task> OnStatusChangedAsync` — Raised on every action of the cube, the action is passed as an argument
-- `Func<float, Task> OnVoltageChangeAsync` — Raised on every report of the voltage, even if the value has not changed. The previous value is passed as an argument, the new one is in Voltage
-- `Func<byte, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. The previous value is passed as an argument, the new one is in BatteryPercent
+- `Func<ValueChange<float>, Task> OnVoltageChangeAsync` — Raised on every report of the voltage, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
 
 ## Value types
 
 - `CubeStatus` values are `Undefined = 0`, `Rotated = 1`, `Move = 2`, `Flip90 = 3`, `Flip180 = 4`, `TapTwice = 5`, `ShakeAir = 6`, `Swing = 7`, `Alert = 8`, `FreeFall = 9`.
 - `CubeRotate` contains `short Shift`, `short Value`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous gateway discovery is obsolete in MiHomeLib 3.5 and is scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes a configured compatible `gateway` and the device's identifier in `deviceId`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example creates a Gateway 2 connection, discovers the devices and blocks on the asynchronous calls.
 
 ```csharp
+var gateway = new MiHomeLib.XiaomiGateway2.XiaomiGateway2(ip, token);
 gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
-var device = gateway.GetDeviceById<AqaraCubeSensor>(deviceId);
+var device = gateway.GetDeviceById<AqaraCubeSensor>(did);
 if (device is not null) Console.WriteLine(device.Voltage);
 ```
 

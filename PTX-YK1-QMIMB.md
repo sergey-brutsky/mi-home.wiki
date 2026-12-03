@@ -1,6 +1,6 @@
 # PtxWirelessSwitchBle (PTX-YK1-QMIMB)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -62,16 +62,17 @@ OnLowBatteryAsync is the available battery indication. The public API exposes cl
 
 - `ClickArg` values are `SingleClick = 1012`, `DoubleClick = 1013`, `LongPressClick = 1014`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous gateway discovery is obsolete in MiHomeLib 3.5 and is scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes a configured compatible `gateway` and the device's identifier in `deviceId`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example connects to an MQTT gateway, discovers the devices and blocks on the asynchronous calls.
 
 ```csharp
+var gateway = new MiHomeLib.MqttGateway.MultimodeGateway(ip, token);
 gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
-var device = gateway.GetDeviceById<PtxWirelessSwitchBle>(deviceId);
+var device = gateway.GetDeviceById<PtxWirelessSwitchBle>(did);
 if (device is not null) Console.WriteLine(device.Mac);
 ```
 

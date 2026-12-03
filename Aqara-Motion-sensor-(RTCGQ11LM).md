@@ -1,6 +1,6 @@
 # AqaraSmartHumanBodySensor (RTCGQ11LM)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -27,16 +27,15 @@ public static class AqaraSmartHumanBodySensorWikiExample
 
         Console.WriteLine(device);
 
-        device.OnLuxChangeAsync += previous =>
+        device.OnLuxChangeAsync += change =>
         {
-            var current = device.Lux;
-            Console.WriteLine($"Lux changed from {previous} to {current}");
+            Console.WriteLine($"Lux changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
         device.OnMotionAsync += () =>
         {
-            Console.WriteLine($"OnMotionAsync — MotionDate {device.MotionDate}");
+            Console.WriteLine($"OnMotionAsync — MotionDateUtc {device.MotionDateUtc}");
             return Task.CompletedTask;
         };
 
@@ -46,31 +45,27 @@ public static class AqaraSmartHumanBodySensorWikiExample
             return Task.CompletedTask;
         };
 
-        device.OnVoltageChangeAsync += previous =>
+        device.OnVoltageChangeAsync += change =>
         {
-            var current = device.Voltage;
-            Console.WriteLine($"Voltage changed from {previous} to {current}");
+            Console.WriteLine($"Voltage changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnBatteryPercentChangeAsync += previous =>
+        device.OnBatteryPercentChangeAsync += change =>
         {
-            var current = device.BatteryPercent;
-            Console.WriteLine($"BatteryPercent changed from {previous} to {current}");
+            Console.WriteLine($"BatteryPercent changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnLinkQualityChangeAsync += previous =>
+        device.OnLinkQualityChangeAsync += change =>
         {
-            var current = device.LinkQuality;
-            Console.WriteLine($"LinkQuality changed from {previous} to {current}");
+            Console.WriteLine($"LinkQuality changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnChipTemperatureChangeAsync += previous =>
+        device.OnChipTemperatureChangeAsync += change =>
         {
-            var current = device.ChipTemperature;
-            Console.WriteLine($"ChipTemperature changed from {previous} to {current}");
+            Console.WriteLine($"ChipTemperature changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -89,7 +84,6 @@ Lux is illuminance in lux. MotionDateUtc is the UTC timestamp of the last motion
 
 - `int Lux` — Illuminance in lux, 0 until the first report
 - `DateTime? MotionDateUtc` — UTC reception time of the last motion report, null until the first one
-- `DateTime? MotionDate` — Local reception time of the last motion report, obsolete since 3.5
 - `float Voltage`.
 - `byte BatteryPercent` — Reported by Lumi MQTT gateways only, always 0 on Xiaomi Gateway 2
 - `byte LinkQuality` — Reported by Lumi MQTT gateways only, always 0 on Xiaomi Gateway 2
@@ -97,24 +91,25 @@ Lux is illuminance in lux. MotionDateUtc is the UTC timestamp of the last motion
 
 ## Events
 
-- `Func<int, Task> OnLuxChangeAsync` — Raised on every report of the illuminance, even if the value has not changed. The previous value is passed as an argument, the new one is in Lux
+- `Func<ValueChange<int>, Task> OnLuxChangeAsync` — Raised on every report of the illuminance, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
 - `Func<Task> OnMotionAsync` — Raised when the sensor detects motion
 - `Func<int, Task> OnNoMotionAsync` — Raised when there has been no motion for one of the NoMotionPeriods, the period in seconds is passed as an argument. After a motion it is raised once for every period, as long as there is no new motion. Works the same way on every gateway
-- `Func<float, Task> OnVoltageChangeAsync` — Raised on every report of the voltage, even if the value has not changed. The previous value is passed as an argument, the new one is in Voltage
-- `Func<byte, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. The previous value is passed as an argument, the new one is in BatteryPercent
-- `Func<byte, Task> OnLinkQualityChangeAsync` — Raised on every report of the link quality, even if the value has not changed. The previous value is passed as an argument, the new one is in LinkQuality
-- `Func<byte, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. The previous value is passed as an argument, the new one is in ChipTemperature
+- `Func<ValueChange<float>, Task> OnVoltageChangeAsync` — Raised on every report of the voltage, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnLinkQualityChangeAsync` — Raised on every report of the link quality, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
+Synchronous methods were removed in 4.0.
 Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized compatible `gateway` and a `deviceId`.
 
 ```csharp
+var gateway = new MiHomeLib.XiaomiGateway2.XiaomiGateway2(ip, token);
 gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
-var device = gateway.GetDeviceById<AqaraSmartHumanBodySensor>(deviceId);
+var device = gateway.GetDeviceById<AqaraSmartHumanBodySensor>(did);
 if (device is not null)
     Console.WriteLine(device.MotionDateUtc);
 ```

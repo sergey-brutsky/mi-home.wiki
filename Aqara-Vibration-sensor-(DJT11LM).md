@@ -1,6 +1,6 @@
 # AqaraVibrationSensor (DJT11LM)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -45,52 +45,45 @@ public static class AqaraVibrationSensorWikiExample
             return Task.CompletedTask;
         };
 
-        device.OnFinalTiltAngleAsync += previous =>
+        device.OnFinalTiltAngleAsync += change =>
         {
-            var current = device.FinalTiltAngle;
-            Console.WriteLine($"FinalTiltAngle changed from {previous} to {current}");
+            Console.WriteLine($"FinalTiltAngle changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnCoordinatesChangeAsync += previous =>
+        device.OnCoordinatesChangeAsync += change =>
         {
-            var current = device.Coordinates;
-            Console.WriteLine($"Coordinates changed from {previous} to {current}");
+            Console.WriteLine($"Coordinates changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnBedActivityAsync += previous =>
+        device.OnBedActivityAsync += change =>
         {
-            var current = device.BedActivity;
-            Console.WriteLine($"BedActivity changed from {previous} to {current}");
+            Console.WriteLine($"BedActivity changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnVoltageChangeAsync += previous =>
+        device.OnVoltageChangeAsync += change =>
         {
-            var current = device.Voltage;
-            Console.WriteLine($"Voltage changed from {previous} to {current}");
+            Console.WriteLine($"Voltage changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnBatteryPercentChangeAsync += previous =>
+        device.OnBatteryPercentChangeAsync += change =>
         {
-            var current = device.BatteryPercent;
-            Console.WriteLine($"BatteryPercent changed from {previous} to {current}");
+            Console.WriteLine($"BatteryPercent changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnLinkQualityChangeAsync += previous =>
+        device.OnLinkQualityChangeAsync += change =>
         {
-            var current = device.LinkQuality;
-            Console.WriteLine($"LinkQuality changed from {previous} to {current}");
+            Console.WriteLine($"LinkQuality changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnChipTemperatureChangeAsync += previous =>
+        device.OnChipTemperatureChangeAsync += change =>
         {
-            var current = device.ChipTemperature;
-            Console.WriteLine($"ChipTemperature changed from {previous} to {current}");
+            Console.WriteLine($"ChipTemperature changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -122,32 +115,36 @@ Coordinates and OnCoordinatesChangeAsync are supported through Gateway2. The fin
 - `Func<Task> OnVibrationAsync`.
 - `Func<Task> OnTiltAsync`.
 - `Func<Task> OnFreeFallAsync`.
-- `Func<int, Task> OnFinalTiltAngleAsync` — Raised on every report of the tilt angle, even if the value has not changed. The previous value is passed as an argument, the new one is in FinalTiltAngle
-- `Func<(int, int, int), Task> OnCoordinatesChangeAsync` — Raised on every report of the coordinates (Xiaomi Gateway 2 only), even if they have not changed. The previous value is passed as an argument, the new one is in Coordinates
-- `Func<int, Task> OnBedActivityAsync` — Raised on every report of the bed activity, even if the value has not changed. The previous value is passed as an argument, the new one is in BedActivity
-- `Func<float, Task> OnVoltageChangeAsync` — Raised on every report of the voltage, even if the value has not changed. The previous value is passed as an argument, the new one is in Voltage
-- `Func<byte, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. The previous value is passed as an argument, the new one is in BatteryPercent
-- `Func<byte, Task> OnLinkQualityChangeAsync` — Raised on every report of the link quality, even if the value has not changed. The previous value is passed as an argument, the new one is in LinkQuality
-- `Func<byte, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. The previous value is passed as an argument, the new one is in ChipTemperature
+- `Func<ValueChange<int>, Task> OnFinalTiltAngleAsync` — Raised on every report of the tilt angle, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<(int X, int Y, int Z)>, Task> OnCoordinatesChangeAsync` — Raised on every report of the coordinates (Xiaomi Gateway 2 only), even if they have not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<int>, Task> OnBedActivityAsync` — Raised on every report of the bed activity, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<float>, Task> OnVoltageChangeAsync` — Raised on every report of the voltage, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnLinkQualityChangeAsync` — Raised on every report of the link quality, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
 
 ## Methods
 
-Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
+All methods are asynchronous and accept an optional `CancellationToken`. Synchronous methods were removed in 4.0.
 
-- `void SetSensivity(AqaraVibrationSensor.SensivityState state)` — Supported by Lumi MQTT gateways only Async counterpart `SetSensivityAsync`.
+- `Task SetSensitivityAsync(AqaraVibrationSensor.SensitivityState state, CancellationToken cancellationToken = default)` — Supported by Lumi MQTT gateways only.
 
 ## Value types
 
-- `SensivityState` values are `High = 1`, `Middle = 11`, `Low = 21`.
+- `SensitivityState` values are `High = 1`, `Middle = 11`, `Low = 21`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized `AqaraVibrationSensor` named `device`. The property shows the latest state received from the gateway.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example builds the objects it needs and blocks on the asynchronous calls. The property shows the latest state received from the gateway.
 
 ```csharp
+var gateway = new MiHomeLib.XiaomiGateway2.XiaomiGateway2(ip, token);
+gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
+var device = gateway.GetDeviceById<AqaraVibrationSensor>(did);
+if (device is null) return;
 device.SetSensitivityAsync(AqaraVibrationSensor.SensitivityState.Middle).GetAwaiter().GetResult();
 var value = device.Voltage;
 Console.WriteLine(value);

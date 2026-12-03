@@ -1,6 +1,6 @@
 # XiaomiBluetoothHygrothermograph2 (LYWSD03MMC)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -26,24 +26,21 @@ public static class XiaomiBluetoothHygrothermograph2WikiExample
 
         Console.WriteLine(device);
 
-        device.OnTemperatureChangeAsync += previous =>
+        device.OnTemperatureChangeAsync += change =>
         {
-            var current = device.Temperature;
-            Console.WriteLine($"Temperature changed from {previous} to {current}");
+            Console.WriteLine($"Temperature changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnHumidityChangeAsync += previous =>
+        device.OnHumidityChangeAsync += change =>
         {
-            var current = device.Humidity;
-            Console.WriteLine($"Humidity changed from {previous} to {current}");
+            Console.WriteLine($"Humidity changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnBatteryPercentChangeAsync += previous =>
+        device.OnBatteryPercentChangeAsync += change =>
         {
-            var current = device.BatteryPercent;
-            Console.WriteLine($"BatteryPercent changed from {previous} to {current}");
+            Console.WriteLine($"BatteryPercent changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -69,20 +66,21 @@ Temperature is in degrees Celsius, humidity is a percentage and BatteryPercent i
 
 ## Events
 
-- `Func<float, Task> OnTemperatureChangeAsync` — Raised on every report of the temperature, even if the value has not changed. The previous value is passed as an argument, the new one is in Temperature
-- `Func<float, Task> OnHumidityChangeAsync` — Raised on every report of the relative humidity, even if the value has not changed. The previous value is passed as an argument, the new one is in Humidity
-- `Func<byte, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. The previous value is passed as an argument, the new one is in BatteryPercent
+- `Func<ValueChange<float>, Task> OnTemperatureChangeAsync` — Raised on every report of the temperature, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<float>, Task> OnHumidityChangeAsync` — Raised on every report of the relative humidity, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous gateway discovery is obsolete in MiHomeLib 3.5 and is scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes a configured compatible `gateway` and the device's identifier in `deviceId`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example connects to an MQTT gateway, discovers the devices and blocks on the asynchronous calls.
 
 ```csharp
+var gateway = new MiHomeLib.MqttGateway.MultimodeGateway(ip, token);
 gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
-var device = gateway.GetDeviceById<XiaomiBluetoothHygrothermograph2>(deviceId);
+var device = gateway.GetDeviceById<XiaomiBluetoothHygrothermograph2>(did);
 if (device is not null) Console.WriteLine(device.Temperature);
 ```
 

@@ -1,6 +1,6 @@
 # XiaomiDoorWindowSensor2 (MCCGQ02HL)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -26,24 +26,21 @@ public static class XiaomiDoorWindowSensor2WikiExample
 
         Console.WriteLine(device);
 
-        device.OnBatteryPercentChangeAsync += previous =>
+        device.OnBatteryPercentChangeAsync += change =>
         {
-            var current = device.BatteryPercent;
-            Console.WriteLine($"BatteryPercent changed from {previous} to {current}");
+            Console.WriteLine($"BatteryPercent changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnContactChangeAsync += previous =>
+        device.OnContactChangeAsync += change =>
         {
-            var current = device.Contact;
-            Console.WriteLine($"Contact changed from {previous} to {current}");
+            Console.WriteLine($"Contact changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnLightChangeAsync += previous =>
+        device.OnLightChangeAsync += change =>
         {
-            var current = device.Light;
-            Console.WriteLine($"Light changed from {previous} to {current}");
+            Console.WriteLine($"Light changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -69,25 +66,26 @@ Contact and Light start as Unknown. The NotClosedAfterConfiguredTimeout state is
 
 ## Events
 
-- `Func<byte, Task> OnBatteryPercentChangeAsync` — Raised on every battery report, including unchanged values. Passes the previous value, the new value is in BatteryPercent.
-- `Func<XiaomiDoorWindowSensor2.ContactState, Task> OnContactChangeAsync` — Raised only when contact changes. Passes the previous state, the new state is in Contact.
-- `Func<XiaomiDoorWindowSensor2.LightState, Task> OnLightChangeAsync` — Raised only when light changes. Passes the previous state, the new state is in Light.
+- `Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync` — Raised on every battery report, including unchanged values. `Previous` holds the value before the report, `Current` the value after it, and `TimestampUtc` is the reception time.
+- `Func<ValueChange<ContactState>, Task> OnContactChangeAsync` — Raised only when contact changes. `Previous` holds the value before the report, `Current` the value after it, and `TimestampUtc` is the reception time.
+- `Func<ValueChange<LightState>, Task> OnLightChangeAsync` — Raised only when light changes. `Previous` holds the value before the report, `Current` the value after it, and `TimestampUtc` is the reception time.
 
 ## Value types
 
 - `ContactState` values are `Open = 0`, `Closed = 1`, `NotClosedAfterConfiguredTimeout = 2`, `Unknown = -1`.
 - `LightState` values are `NoLight = 0`, `LightDiscovered = 1`, `Unknown = -1`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous gateway discovery is obsolete in MiHomeLib 3.5 and is scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes a configured compatible `gateway` and the device's identifier in `deviceId`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example connects to an MQTT gateway, discovers the devices and blocks on the asynchronous calls.
 
 ```csharp
+var gateway = new MiHomeLib.MqttGateway.MultimodeGateway(ip, token);
 gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
-var device = gateway.GetDeviceById<XiaomiDoorWindowSensor2>(deviceId);
+var device = gateway.GetDeviceById<XiaomiDoorWindowSensor2>(did);
 if (device is not null) Console.WriteLine(device.Contact);
 ```
 

@@ -1,6 +1,6 @@
 # XiaomiSmartHumanBodySensor2 (RTCGQ02LM)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -26,30 +26,27 @@ public static class XiaomiSmartHumanBodySensor2WikiExample
 
         Console.WriteLine(device);
 
-        device.OnMotionDetectedAsync += previous =>
+        device.OnMotionDetectedAsync += change =>
         {
-            var current = device.Motion;
-            Console.WriteLine($"Motion changed from {previous} to {current}");
+            Console.WriteLine($"Motion changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnLightChangeAsync += previous =>
+        device.OnLightChangeAsync += change =>
         {
-            var current = device.Light;
-            Console.WriteLine($"Light changed from {previous} to {current}");
+            Console.WriteLine($"Light changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnNoMotionDetectedAsync += seconds =>
+        device.OnNoMotionDetectedAsync += change =>
         {
-            Console.WriteLine($"OnNoMotionDetectedAsync received {seconds}");
+            Console.WriteLine($"OnNoMotionDetectedAsync received {change.Current}");
             return Task.CompletedTask;
         };
 
-        device.OnBatteryPercentChangeAsync += previous =>
+        device.OnBatteryPercentChangeAsync += change =>
         {
-            var current = device.BatteryPercent;
-            Console.WriteLine($"BatteryPercent changed from {previous} to {current}");
+            Console.WriteLine($"BatteryPercent changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -75,10 +72,10 @@ Motion and Light start as Unknown. OnMotionDetectedAsync and OnLightChangeAsync 
 
 ## Events
 
-- `Func<XiaomiSmartHumanBodySensor2.MotionState, Task> OnMotionDetectedAsync` — Raised only when the reported motion state changes. Passes the previous state.
-- `Func<XiaomiSmartHumanBodySensor2.LightState, Task> OnLightChangeAsync` — Raised only when light changes. Passes the previous state.
-- `Func<XiaomiSmartHumanBodySensor2.NoMotionState, Task> OnNoMotionDetectedAsync` — Raised on every idle-time report. Passes the reported duration in seconds.
-- `Func<byte, Task> OnBatteryPercentChangeAsync` — Raised on every battery report. Passes the previous value, the new value is in BatteryPercent.
+- `Func<ValueChange<MotionState>, Task> OnMotionDetectedAsync` — Raised only when the reported motion state changes. `Previous` holds the state before the report and `Current` the state after it.
+- `Func<ValueChange<LightState>, Task> OnLightChangeAsync` — Raised only when light changes. `Previous` holds the state before the report and `Current` the state after it.
+- `Func<ValueChange<NoMotionState>, Task> OnNoMotionDetectedAsync` — Raised on every idle-time report. `Current` carries the reported idle duration as a `NoMotionState` value.
+- `Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync` — Raised on every battery report. `Previous` holds the value before the report, `Current` the value after it, and `TimestampUtc` is the reception time.
 
 ## Value types
 
@@ -86,16 +83,17 @@ Motion and Light start as Unknown. OnMotionDetectedAsync and OnLightChangeAsync 
 - `NoMotionState` values are `Idle120Seconds = 120`, `Idle300Seconds = 300`.
 - `LightState` values are `LightOff = 0`, `LightOn = 1`, `Unknown = -1`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous gateway discovery is obsolete in MiHomeLib 3.5 and is scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes a configured compatible `gateway` and the device's identifier in `deviceId`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example connects to an MQTT gateway, discovers the devices and blocks on the asynchronous calls.
 
 ```csharp
+var gateway = new MiHomeLib.MqttGateway.MultimodeGateway(ip, token);
 gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
-var device = gateway.GetDeviceById<XiaomiSmartHumanBodySensor2>(deviceId);
+var device = gateway.GetDeviceById<XiaomiSmartHumanBodySensor2>(did);
 if (device is not null) Console.WriteLine(device.Motion);
 ```
 

@@ -1,6 +1,6 @@
 # XiaomiMiSmartPowerPlugCN (ZNCZ02LM)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -27,30 +27,27 @@ public static class XiaomiMiSmartPowerPlugCNWikiExample
 
         Console.WriteLine(device);
 
-        device.OnStateChangeAsync += () =>
+        device.OnStateChangeAsync += change =>
         {
-            Console.WriteLine($"OnStateChangeAsync — State {device.State}");
+            Console.WriteLine($"OnStateChangeAsync — State {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnLoadPowerChangeAsync += previous =>
+        device.OnLoadPowerChangeAsync += change =>
         {
-            var current = device.LoadPower;
-            Console.WriteLine($"LoadPower changed from {previous} to {current}");
+            Console.WriteLine($"LoadPower changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnLinkQualityChangeAsync += previous =>
+        device.OnLinkQualityChangeAsync += change =>
         {
-            var current = device.LinkQuality;
-            Console.WriteLine($"LinkQuality changed from {previous} to {current}");
+            Console.WriteLine($"LinkQuality changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnChipTemperatureChangeAsync += previous =>
+        device.OnChipTemperatureChangeAsync += change =>
         {
-            var current = device.ChipTemperature;
-            Console.WriteLine($"ChipTemperature changed from {previous} to {current}");
+            Console.WriteLine($"ChipTemperature changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -86,10 +83,10 @@ LoadPower is in watts. PowerConsumed retains the reported energy counter represe
 
 ## Events
 
-- `Func<Task> OnStateChangeAsync` — Raised when the plug is turned on or off, only when the state really changes. The new state is in State
-- `Func<float, Task> OnLoadPowerChangeAsync` — Raised on every report of the load power, even if the value has not changed. The previous value is passed as an argument, the new one is in LoadPower
-- `Func<byte, Task> OnLinkQualityChangeAsync` — Raised on every report of the link quality, even if the value has not changed. The previous value is passed as an argument, the new one is in LinkQuality
-- `Func<byte, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. The previous value is passed as an argument, the new one is in ChipTemperature
+- `Func<ValueChange<PlugState>, Task> OnStateChangeAsync` — Raised when the plug is turned on or off, only when the state really changes. `Current` holds the new state and `Previous` the state before the report.
+- `Func<ValueChange<float>, Task> OnLoadPowerChangeAsync` — Raised on every report of the load power, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnLinkQualityChangeAsync` — Raised on every report of the link quality, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
 
 ## Command example
 
@@ -108,15 +105,15 @@ public static class XiaomiMiSmartPowerPlugCNControlWikiExample
 
 ## Methods
 
-Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
+All methods are asynchronous and accept an optional `CancellationToken`. Synchronous methods were removed in 4.0.
 
-- `void PowerOn()`. Async counterpart `PowerOnAsync`.
-- `void SetStateConfirmed(XiaomiMiSmartPowerPlugCN.PlugState state)` — Sets power through Lumi MQTT and waits for a matching device write_ack. A timeout means the outcome is unknown. Async counterpart `SetStateConfirmedAsync`.
-- `void PowerOff()`. Async counterpart `PowerOffAsync`.
-- `void ToggleState()`. Async counterpart `ToggleStateAsync`.
-- `void SetPowerMemoryState(XiaomiMiSmartPowerPlugCN.PowerMemoryState state)` — Supported by Lumi MQTT gateways only Async counterpart `SetPowerMemoryStateAsync`.
-- `void SetChargeProtection(XiaomiMiSmartPowerPlugCN.ChargeProtect state)` — Supported by Lumi MQTT gateways only Async counterpart `SetChargeProtectionAsync`.
-- `void SetLedState(XiaomiMiSmartPowerPlugCN.LedState state)` — Supported by Lumi MQTT gateways only Async counterpart `SetLedStateAsync`.
+- `Task PowerOnAsync(CancellationToken cancellationToken = default)`.
+- `Task SetStateConfirmedAsync(XiaomiMiSmartPowerPlugCN.PlugState state, CancellationToken cancellationToken = default)` — Sets power through Lumi MQTT and waits for a matching device write_ack. A timeout means the outcome is unknown.
+- `Task PowerOffAsync(CancellationToken cancellationToken = default)`.
+- `Task ToggleStateAsync(CancellationToken cancellationToken = default)`.
+- `Task SetPowerMemoryStateAsync(XiaomiMiSmartPowerPlugCN.PowerMemoryState state, CancellationToken cancellationToken = default)` — Supported by Lumi MQTT gateways only.
+- `Task SetChargeProtectionAsync(XiaomiMiSmartPowerPlugCN.ChargeProtect state, CancellationToken cancellationToken = default)` — Supported by Lumi MQTT gateways only.
+- `Task SetLedStateAsync(XiaomiMiSmartPowerPlugCN.LedState state, CancellationToken cancellationToken = default)` — Supported by Lumi MQTT gateways only.
 
 ## Value types
 
@@ -125,14 +122,18 @@ Async counterparts perform the same operation and return a Task or Task result. 
 - `ChargeProtect` values are `Off = 0`, `On = 1`.
 - `LedState` values are `TurnOffAtNightTime = 0`, `AlwaysOn = 1`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized `XiaomiMiSmartPowerPlugCN` named `device`. The property shows the latest state received from the gateway.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example builds the objects it needs and blocks on the asynchronous calls. The property shows the latest state received from the gateway.
 
 ```csharp
+var gateway = new MiHomeLib.XiaomiGateway2.XiaomiGateway2(ip, token);
+gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
+var device = gateway.GetDeviceById<XiaomiMiSmartPowerPlugCN>(did);
+if (device is null) return;
 device.PowerOnAsync().GetAwaiter().GetResult();
 var value = device.State;
 Console.WriteLine(value);

@@ -1,6 +1,11 @@
 Please check the appropriate device/subdevice page in order to understand how to work with it.
 
-### Version 3.0
+### Version 4.0
+
+* [Release notes and breaking changes](./Release-Notes-4.0)
+* [Migration guide](./Migration-4.0)
+
+### Version 3.0 (archive)
 
 * [Release notes and breaking changes](./Release-Notes-3.0)
 * [Migration guide](./Migration-3.0)

@@ -1,6 +1,6 @@
 # XiaomiHoneywellSmokeDetector (JTYJ-GD-01LM/BW)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -39,37 +39,33 @@ public static class XiaomiHoneywellSmokeDetectorWikiExample
             return Task.CompletedTask;
         };
 
-        device.OnSmokeDensityChangeAsync += previous =>
+        device.OnSmokeDensityChangeAsync += change =>
         {
-            var current = device.SmokeDensity;
-            Console.WriteLine($"SmokeDensity changed from {previous} to {current}");
+            Console.WriteLine($"SmokeDensity changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnSmokeSensivityModeChanged += value =>
+        device.OnSmokeSensitivityModeChangedAsync += value =>
         {
-            Console.WriteLine($"OnSmokeSensivityModeChanged received {value}");
+            Console.WriteLine($"OnSmokeSensitivityModeChangedAsync received {value}");
             return Task.CompletedTask;
         };
 
-        device.OnVoltageChangeAsync += previous =>
+        device.OnVoltageChangeAsync += change =>
         {
-            var current = device.Voltage;
-            Console.WriteLine($"Voltage changed from {previous} to {current}");
+            Console.WriteLine($"Voltage changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnLinkQualityChangeAsync += previous =>
+        device.OnLinkQualityChangeAsync += change =>
         {
-            var current = device.LinkQuality;
-            Console.WriteLine($"LinkQuality changed from {previous} to {current}");
+            Console.WriteLine($"LinkQuality changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnChipTemperatureChangeAsync += previous =>
+        device.OnChipTemperatureChangeAsync += change =>
         {
-            var current = device.ChipTemperature;
-            Console.WriteLine($"ChipTemperature changed from {previous} to {current}");
+            Console.WriteLine($"ChipTemperature changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -84,7 +80,7 @@ Ordinary control methods complete after transport submission. Device state follo
 
 ## Device behavior
 
-SmokeDensity is an integer firmware value. Its physical unit is not established here. OnSmokeDensityChangeAsync passes the previous value. OnSmokeSensivityModeChanged passes the new sensitivity mode. Sensitivity writes and self-test commands require Lumi MQTT.
+SmokeDensity is an integer firmware value. Its physical unit is not established here. OnSmokeDensityChangeAsync carries `Previous` and `Current`. OnSmokeSensitivityModeChangedAsync passes the new sensitivity mode. Sensitivity writes and self-test commands require Lumi MQTT.
 
 ## Properties
 
@@ -98,31 +94,35 @@ SmokeDensity is an integer firmware value. Its physical unit is not established 
 
 - `Func<Task> OnAlarmAsync` — Raised when the detector reports smoke
 - `Func<Task> OnAlarmStoppedAsync` — Raised when the detector reports there is no smoke (anymore)
-- `Func<int, Task> OnSmokeDensityChangeAsync` — Raised on every report of the smoke density, even if the value has not changed. The previous value is passed as an argument, the new one is in SmokeDensity
-- `Func<XiaomiHoneywellSmokeDetector.SensivityMode, Task> OnSmokeSensivityModeChanged` — Raised when Lumi MQTT gateways report the sensitivity mode, the new mode is passed as an argument
-- `Func<float, Task> OnVoltageChangeAsync` — Raised on every report of the voltage, even if the value has not changed. The previous value is passed as an argument, the new one is in Voltage
-- `Func<byte, Task> OnLinkQualityChangeAsync` — Raised on every report of the link quality, even if the value has not changed. The previous value is passed as an argument, the new one is in LinkQuality
-- `Func<byte, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. The previous value is passed as an argument, the new one is in ChipTemperature
+- `Func<ValueChange<int>, Task> OnSmokeDensityChangeAsync` — Raised on every report of the smoke density, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<XiaomiHoneywellSmokeDetector.SensitivityMode, Task> OnSmokeSensitivityModeChangedAsync` — Raised when Lumi MQTT gateways report the sensitivity mode, the new mode is passed as an argument
+- `Func<ValueChange<float>, Task> OnVoltageChangeAsync` — Raised on every report of the voltage, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnLinkQualityChangeAsync` — Raised on every report of the link quality, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
 
 ## Methods
 
-Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
+All methods are asynchronous and accept an optional `CancellationToken`. Synchronous methods were removed in 4.0.
 
-- `void SetSensivity(XiaomiHoneywellSmokeDetector.SensivityMode mode)` — Supported by Lumi MQTT gateways only Async counterpart `SetSensivityAsync`.
-- `void RunSelfTest()` — Supported by Lumi MQTT gateways only Async counterpart `RunSelfTestAsync`.
+- `Task SetSensitivityAsync(XiaomiHoneywellSmokeDetector.SensitivityMode mode, CancellationToken cancellationToken = default)` — Supported by Lumi MQTT gateways only.
+- `Task RunSelfTestAsync(CancellationToken cancellationToken = default)` — Supported by Lumi MQTT gateways only.
 
 ## Value types
 
-- `SensivityMode` values are `NoSmoke = 67174400`, `LowSmoke = 67239936`, `MiddleSmoke = 67305472`.
+- `SensitivityMode` values are `NoSmoke = 67174400`, `LowSmoke = 67239936`, `MiddleSmoke = 67305472`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized `XiaomiHoneywellSmokeDetector` named `device`. The property shows the latest state received from the gateway.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example builds the objects it needs and blocks on the asynchronous calls. The property shows the latest state received from the gateway.
 
 ```csharp
+var gateway = new MiHomeLib.XiaomiGateway2.XiaomiGateway2(ip, token);
+gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
+var device = gateway.GetDeviceById<XiaomiHoneywellSmokeDetector>(did);
+if (device is null) return;
 device.RunSelfTestAsync().GetAwaiter().GetResult();
 var value = device.Alarm;
 Console.WriteLine(value);

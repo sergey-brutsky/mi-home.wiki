@@ -1,6 +1,6 @@
 # AqaraWindowDoorSensor (MCCGQ11LM)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -39,9 +39,9 @@ public static class AqaraWindowDoorSensorWikiExample
             return Task.CompletedTask;
         };
 
-        device.OnContactChangedAsync += () =>
+        device.OnContactChangedAsync += change =>
         {
-            Console.WriteLine($"OnContactChangedAsync — Contact {device.Contact}");
+            Console.WriteLine($"OnContactChangedAsync — Contact {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -57,31 +57,27 @@ public static class AqaraWindowDoorSensorWikiExample
             return Task.CompletedTask;
         };
 
-        device.OnVoltageChangeAsync += previous =>
+        device.OnVoltageChangeAsync += change =>
         {
-            var current = device.Voltage;
-            Console.WriteLine($"Voltage changed from {previous} to {current}");
+            Console.WriteLine($"Voltage changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnBatteryPercentChangeAsync += previous =>
+        device.OnBatteryPercentChangeAsync += change =>
         {
-            var current = device.BatteryPercent;
-            Console.WriteLine($"BatteryPercent changed from {previous} to {current}");
+            Console.WriteLine($"BatteryPercent changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnLinkQualityChangeAsync += previous =>
+        device.OnLinkQualityChangeAsync += change =>
         {
-            var current = device.LinkQuality;
-            Console.WriteLine($"LinkQuality changed from {previous} to {current}");
+            Console.WriteLine($"LinkQuality changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnChipTemperatureChangeAsync += previous =>
+        device.OnChipTemperatureChangeAsync += change =>
         {
-            var current = device.ChipTemperature;
-            Console.WriteLine($"ChipTemperature changed from {previous} to {current}");
+            Console.WriteLine($"ChipTemperature changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -99,7 +95,6 @@ Contact and Status hold the current contact state. OnContactChangedAsync fires o
 ## Properties
 
 - `WindowDoorSensorBase.DoorWindowContactState Contact`.
-- `string Status` — "open" or "close", null until the first contact report
 - `float Voltage`.
 - `byte BatteryPercent` — Reported by Lumi MQTT gateways only, always 0 on Xiaomi Gateway 2
 - `byte LinkQuality` — Reported by Lumi MQTT gateways only, always 0 on Xiaomi Gateway 2
@@ -109,28 +104,29 @@ Contact and Status hold the current contact state. OnContactChangedAsync fires o
 
 - `Func<Task> OnOpenAsync`.
 - `Func<Task> OnCloseAsync`.
-- `Func<Task> OnContactChangedAsync` — Raised on every contact report, together with OnOpenAsync or OnCloseAsync. The new state is in Contact
+- `Func<ValueChange<DoorWindowContactState>, Task> OnContactChangedAsync` — Raised on every contact report, together with OnOpenAsync or OnCloseAsync. `Current` holds the new state and `Previous` the state before the report.
 - `Func<Task> NotClosedFor1MinuteAsync` — Xiaomi Gateway 2 reports it itself, on Lumi MQTT gateways it is detected by a timer
 - `Func<Task> NotClosedFor5MinutesAsync` — Xiaomi Gateway 2 reports it itself, on Lumi MQTT gateways it is detected by a timer
-- `Func<float, Task> OnVoltageChangeAsync` — Raised on every report of the voltage, even if the value has not changed. The previous value is passed as an argument, the new one is in Voltage
-- `Func<byte, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. The previous value is passed as an argument, the new one is in BatteryPercent
-- `Func<byte, Task> OnLinkQualityChangeAsync` — Raised on every report of the link quality, even if the value has not changed. The previous value is passed as an argument, the new one is in LinkQuality
-- `Func<byte, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. The previous value is passed as an argument, the new one is in ChipTemperature
+- `Func<ValueChange<float>, Task> OnVoltageChangeAsync` — Raised on every report of the voltage, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnLinkQualityChangeAsync` — Raised on every report of the link quality, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
 
 ## Related value types
 
 - `WindowDoorSensorBase.DoorWindowContactState` values are `Closed = 0`, `Opened = 1`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous gateway discovery is obsolete in MiHomeLib 3.5 and is scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes a configured compatible `gateway` and the device's identifier in `deviceId`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example creates a Gateway 2 connection, discovers the devices and blocks on the asynchronous calls.
 
 ```csharp
+var gateway = new MiHomeLib.XiaomiGateway2.XiaomiGateway2(ip, token);
 gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
-var device = gateway.GetDeviceById<AqaraWindowDoorSensor>(deviceId);
+var device = gateway.GetDeviceById<AqaraWindowDoorSensor>(did);
 if (device is not null) Console.WriteLine(device.Contact);
 ```
 

@@ -1,12 +1,12 @@
 # XiaomiRobotVacuumX20Plus (X20 Plus)
 
-Version 3.0 API. Namespace `MiHomeLib.MiioDevices`.
+Version 4.0 API. Namespace `MiHomeLib.MiioDevices`.
 
 ## Connection
 
 Obtain the device IP address and miio token before connecting. Use the token-extraction instructions for the device's firmware. [Token guide](https://github.com/al-one/hass-xiaomi-miot#obtain-miio-token)
 
-Construct the device with its IP and token, and dispose it when finished. Constructors can perform network initialization. Get methods request fresh values. Methods with Async suffix return tasks, and synchronous methods wait for the same operation. Commands can change device settings or start physical actions.
+Construct the device with its IP and token, and dispose it when finished. Constructors make no network requests; the first call that needs the connection makes it. Get methods request fresh values. Every operation is asynchronous and accepts an optional `CancellationToken`. Commands can change device settings or start physical actions.
 
 ```csharp
 using System;
@@ -43,16 +43,11 @@ Snapshot properties are local values from that read. For nonrepeatable commands,
 ## Constructors
 
 - `XiaomiRobotVacuumX20Plus(string ip, string token)`.
+- `XiaomiRobotVacuumX20Plus(MiioDeviceOptions options)`.
 
-## Properties
+## Device information
 
-- `uint UptimeSeconds`.
-- `string MiioVersion`.
-- `string Mac`.
-- `string FirmwareVersion`.
-- `string Hardware`.
-- `MiotGenericDevice.WifiSettings Wifi`.
-- `MiotGenericDevice.NetifSettings Network`.
+The constructor caches nothing. Call `await GetInfoAsync()` for a fresh `MiioDeviceInfo` with `Model`, `FirmwareVersion`, `Hardware`, `MiioVersion`, `Mac`, `UptimeSeconds`, `Wifi` and `Network`.
 
 ## Command example
 
@@ -74,47 +69,47 @@ public static class XiaomiRobotVacuumX20PlusControlWikiExample
 
 ## Methods
 
-Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
+All methods are asynchronous and accept an optional `CancellationToken`. Synchronous methods were removed in 4.0.
 
-- `void StartCleaning()` — Start cleaning Async counterpart `StartCleaningAsync`.
-- `void StopCleaning()` — Stop cleaning (stops the cleaning task entirely, not just pause) Async counterpart `StopCleaningAsync`.
-- `void Pause()` — Pause cleaning Async counterpart `PauseAsync`.
-- `void GoHome()` — Go to the dock station for charging Async counterpart `GoHomeAsync`.
-- `void FindMe()` — Find the vacuum via voice/sound notification (locate my robot) Async counterpart `FindMeAsync`.
-- `XiaomiRobotVacuumX20Plus.DeviceStatus GetStatus()` — Reads current state, battery, fault and cleaning counters in one request. Async counterpart `GetStatusAsync`.
-- `XiaomiRobotVacuumX20Plus.ConsumablesInfo GetConsumables()` — Reads main brush, side brush, filter and mop lifetime counters. Async counterpart `GetConsumablesAsync`.
-- `XiaomiRobotVacuumX20Plus.CleaningStatistics GetCleaningStatistics()` — Reads lifetime cleaning statistics without caching them. Async counterpart `GetCleaningStatisticsAsync`.
-- `IReadOnlyList<XiaomiRobotVacuumX20Plus.DiagnosticProperty> GetDiagnostics()` — Reads extended firmware properties in batches of ten. Unsupported properties carry an Error instead of aborting the snapshot. Async counterpart `GetDiagnosticsAsync`.
-- `void StartDustCollection()` — Starts dust collection at the dock. Async counterpart `StartDustCollectionAsync`.
-- `void StartMopWashing()` — Starts washing the mop pads. Async counterpart `StartMopWashingAsync`.
-- `void StartDrying()` — Starts drying the mop pads. Async counterpart `StartDryingAsync`.
-- `void StopDrying()` — Stops drying the mop pads. Async counterpart `StopDryingAsync`.
-- `void EjectFromDock()` — Invokes the dock eject action. Async counterpart `EjectFromDockAsync`.
-- `void PlaySound()` — Plays the robot's sample sound. Async counterpart `PlaySoundAsync`.
-- `void ResetConsumable(XiaomiRobotVacuumX20Plus.ConsumableType consumable)` — Resets one consumable's lifetime counter after replacement. Async counterpart `ResetConsumableAsync`.
-- `void RemoteControlMoveStep(int velocity, int rotation, bool playSound = false)` — Sends one experimental remote-control step using firmware-native velocity and rotation values. Zeroes request a stop. The command is sent once. Async counterpart `RemoteControlMoveStepAsync`.
-- `void StartRoomCleaning(IReadOnlyList<XiaomiRobotVacuumX20Plus.RoomSelection> rooms)` — Starts rooms in input order using short map segment IDs supplied by the caller. Async counterpart `StartRoomCleaningAsync`.
-- `void StartCustomCleaning(int workMode, string data)` — Starts a firmware-specific cleaning task. The data is an object encoded as JSON. Async counterpart `StartCustomCleaningAsync`.
-- `XiaomiRobotVacuumX20Plus.DeviceSettings GetSettings()` — Reads suction, water, switches, volume, DND times and the robot's time zone. Async counterpart `GetSettingsAsync`.
-- `XiaomiRobotVacuumX20Plus.DndSettings GetDndSettings()` — Reads do-not-disturb times in the robot's configured time zone. Async counterpart `GetDndSettingsAsync`.
-- `void SetSuctionMode(XiaomiRobotVacuumX20Plus.SuctionMode mode)` — Sets the suction mode. Async counterpart `SetSuctionModeAsync`.
-- `void SetWaterLevel(XiaomiRobotVacuumX20Plus.WaterLevel level)` — Sets the mop water level. Async counterpart `SetWaterLevelAsync`.
-- `void SetResumeAfterCharging(bool enabled)` — Enables or disables resuming cleaning after charging. Async counterpart `SetResumeAfterChargingAsync`.
-- `void SetCarpetBoost(bool enabled)` — Enables or disables carpet suction boost. Async counterpart `SetCarpetBoostAsync`.
-- `void SetChildLock(bool enabled)` — Enables or disables the child lock. Async counterpart `SetChildLockAsync`.
-- `void SetMopWashReminder(int minutes)` — Sets the mop washing reminder from 0 to 120 minutes. Async counterpart `SetMopWashReminderAsync`.
-- `void SetVolume(int volume)` — Sets volume from 0 to 100 percent. Async counterpart `SetVolumeAsync`.
-- `void SetDndEnabled(bool enabled)` — Enables or disables do-not-disturb. Async counterpart `SetDndEnabledAsync`.
-- `void SetDndStartTime(TimeSpan time)` — Sets the DND start time, with minute precision, in the robot's configured time zone. Async counterpart `SetDndStartTimeAsync`.
-- `void SetDndEndTime(TimeSpan time)` — Sets the DND end time, with minute precision, in the robot's configured time zone. Async counterpart `SetDndEndTimeAsync`.
-- `IReadOnlyDictionary<string, JsonElement> GetExtendedSwitches()` — Reads firmware k/v switches, retaining unknown keys and JSON value types. Async counterpart `GetExtendedSwitchesAsync`.
-- `void SetExtendedSwitch(string key, int value)` — Writes one experimental firmware k/v switch. Writable support and key meanings require hardware verification. Async counterpart `SetExtendedSwitchAsync`.
-- `XiaomiRobotVacuumX20Plus.VoiceSettings GetVoiceSettings()` — Reads the active voice packet and its installation progress. Async counterpart `GetVoiceSettingsAsync`.
-- `void SetVoicePacket(string packetId)` — Selects a voice packet ID supported by the robot's firmware. Async counterpart `SetVoicePacketAsync`.
-- `void InstallVoicePackage(string packetId, string url, string md5, int sizeBytes)` — Requests installation of a voice package from a caller-supplied URL. Requires verification on the target firmware. Async counterpart `InstallVoicePackageAsync`.
-- `XiaomiRobotVacuumX20Plus.CleaningSchedule GetCleaningSchedule()` — Reads the complete firmware schedule string and its time zone. Unknown fields are preserved. Async counterpart `GetCleaningScheduleAsync`.
-- `void SetCleaningSchedule(string data)` — Writes timer-clean data in the firmware's format, as captured from the application or a previous read. Async counterpart `SetCleaningScheduleAsync`.
-- `void DeleteCleaningSchedule(string timerId)` — Deletes a schedule by its firmware timer ID. Async counterpart `DeleteCleaningScheduleAsync`.
+- `Task StartCleaningAsync(CancellationToken cancellationToken = default)` — Start cleaning.
+- `Task StopCleaningAsync(CancellationToken cancellationToken = default)` — Stop cleaning (stops the cleaning task entirely, not just pause).
+- `Task PauseAsync(CancellationToken cancellationToken = default)` — Pause cleaning.
+- `Task GoHomeAsync(CancellationToken cancellationToken = default)` — Go to the dock station for charging.
+- `Task FindMeAsync(CancellationToken cancellationToken = default)` — Find the vacuum via voice/sound notification (locate my robot).
+- `Task<XiaomiRobotVacuumX20Plus.DeviceStatus> GetStatusAsync(CancellationToken cancellationToken = default)` — Reads current state, battery, fault and cleaning counters in one request.
+- `Task<XiaomiRobotVacuumX20Plus.ConsumablesInfo> GetConsumablesAsync(CancellationToken cancellationToken = default)` — Reads main brush, side brush, filter and mop lifetime counters.
+- `Task<XiaomiRobotVacuumX20Plus.CleaningStatistics> GetCleaningStatisticsAsync(CancellationToken cancellationToken = default)` — Reads lifetime cleaning statistics without caching them.
+- `Task<IReadOnlyList<XiaomiRobotVacuumX20Plus.DiagnosticProperty>> GetDiagnosticsAsync(CancellationToken cancellationToken = default)` — Reads extended firmware properties in batches of ten. Unsupported properties carry an Error instead of aborting the snapshot.
+- `Task StartDustCollectionAsync(CancellationToken cancellationToken = default)` — Starts dust collection at the dock.
+- `Task StartMopWashingAsync(CancellationToken cancellationToken = default)` — Starts washing the mop pads.
+- `Task StartDryingAsync(CancellationToken cancellationToken = default)` — Starts drying the mop pads.
+- `Task StopDryingAsync(CancellationToken cancellationToken = default)` — Stops drying the mop pads.
+- `Task EjectFromDockAsync(CancellationToken cancellationToken = default)` — Invokes the dock eject action.
+- `Task PlaySoundAsync(CancellationToken cancellationToken = default)` — Plays the robot's sample sound.
+- `Task ResetConsumableAsync(XiaomiRobotVacuumX20Plus.ConsumableType consumable, CancellationToken cancellationToken = default)` — Resets one consumable's lifetime counter after replacement.
+- `Task RemoteControlMoveStepAsync(int velocity, int rotation, bool playSound = false, CancellationToken cancellationToken = default)` — Sends one experimental remote-control step using firmware-native velocity and rotation values. Zeroes request a stop. The command is sent once.
+- `Task StartRoomCleaningAsync(IReadOnlyList<XiaomiRobotVacuumX20Plus.RoomSelection> rooms, CancellationToken cancellationToken = default)` — Starts rooms in input order using short map segment IDs supplied by the caller.
+- `Task StartCustomCleaningAsync(int workMode, string data, CancellationToken cancellationToken = default)` — Starts a firmware-specific cleaning task. The data is an object encoded as JSON.
+- `Task<XiaomiRobotVacuumX20Plus.DeviceSettings> GetSettingsAsync(CancellationToken cancellationToken = default)` — Reads suction, water, switches, volume, DND times and the robot's time zone.
+- `Task<XiaomiRobotVacuumX20Plus.DndSettings> GetDndSettingsAsync(CancellationToken cancellationToken = default)` — Reads do-not-disturb times in the robot's configured time zone.
+- `Task SetSuctionModeAsync(XiaomiRobotVacuumX20Plus.SuctionMode mode, CancellationToken cancellationToken = default)` — Sets the suction mode.
+- `Task SetWaterLevelAsync(XiaomiRobotVacuumX20Plus.WaterLevel level, CancellationToken cancellationToken = default)` — Sets the mop water level.
+- `Task SetResumeAfterChargingAsync(bool enabled, CancellationToken cancellationToken = default)` — Enables or disables resuming cleaning after charging.
+- `Task SetCarpetBoostAsync(bool enabled, CancellationToken cancellationToken = default)` — Enables or disables carpet suction boost.
+- `Task SetChildLockAsync(bool enabled, CancellationToken cancellationToken = default)` — Enables or disables the child lock.
+- `Task SetMopWashReminderAsync(int minutes, CancellationToken cancellationToken = default)` — Sets the mop washing reminder from 0 to 120 minutes.
+- `Task SetVolumeAsync(int volume, CancellationToken cancellationToken = default)` — Sets volume from 0 to 100 percent.
+- `Task SetDndEnabledAsync(bool enabled, CancellationToken cancellationToken = default)` — Enables or disables do-not-disturb.
+- `Task SetDndStartTimeAsync(TimeSpan time, CancellationToken cancellationToken = default)` — Sets the DND start time, with minute precision, in the robot's configured time zone.
+- `Task SetDndEndTimeAsync(TimeSpan time, CancellationToken cancellationToken = default)` — Sets the DND end time, with minute precision, in the robot's configured time zone.
+- `Task<IReadOnlyDictionary<string, JsonElement>> GetExtendedSwitchesAsync(CancellationToken cancellationToken = default)` — Reads firmware k/v switches, retaining unknown keys and JSON value types.
+- `Task SetExtendedSwitchAsync(string key, int value, CancellationToken cancellationToken = default)` — Writes one experimental firmware k/v switch. Writable support and key meanings require hardware verification.
+- `Task<XiaomiRobotVacuumX20Plus.VoiceSettings> GetVoiceSettingsAsync(CancellationToken cancellationToken = default)` — Reads the active voice packet and its installation progress.
+- `Task SetVoicePacketAsync(string packetId, CancellationToken cancellationToken = default)` — Selects a voice packet ID supported by the robot's firmware.
+- `Task InstallVoicePackageAsync(string packetId, string url, string md5, int sizeBytes, CancellationToken cancellationToken = default)` — Requests installation of a voice package from a caller-supplied URL. Requires verification on the target firmware.
+- `Task<XiaomiRobotVacuumX20Plus.CleaningSchedule> GetCleaningScheduleAsync(CancellationToken cancellationToken = default)` — Reads the complete firmware schedule string and its time zone. Unknown fields are preserved.
+- `Task SetCleaningScheduleAsync(string data, CancellationToken cancellationToken = default)` — Writes timer-clean data in the firmware's format, as captured from the application or a previous read.
+- `Task DeleteCleaningScheduleAsync(string timerId, CancellationToken cancellationToken = default)` — Deletes a schedule by its firmware timer ID.
 
 ## Value types
 
@@ -134,17 +129,18 @@ Async counterparts perform the same operation and return a Task or Task result. 
 - `CleaningSchedule` contains `string Data`, `string TimeZone`.
 - `VoiceSettings` contains `string PacketId`, `string State`, `int Progress`.
 
-- `MiotGenericDevice.WifiSettings` contains `string Ssid`, `string Bssid`, `int Rssi`, `int Freq`.
-- `MiotGenericDevice.NetifSettings` contains `string Ip`, `string Mask`, `string Gateway`.
+- `MiioWifiInfo` contains `string Ssid`, `string Bssid`, `int Rssi`, `int Frequency`.
+- `MiioNetworkInfo` contains `string Ip`, `string Mask`, `string Gateway`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized `XiaomiRobotVacuumX20Plus` named `device`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example builds the objects it needs and blocks on the asynchronous calls.
 
 ```csharp
+var device = new MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus(ip, token);
 device.StartCleaningAsync().GetAwaiter().GetResult();
 var value = device.GetStatusAsync().GetAwaiter().GetResult();
 Console.WriteLine(value);

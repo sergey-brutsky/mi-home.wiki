@@ -1,6 +1,6 @@
-# AqaraOppleTwoButtonsWirelesSwitch (WXCJKG11LM)
+# AqaraOppleTwoButtonsWirelessSwitch (WXCJKG11LM)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -10,18 +10,18 @@ Registered model identifiers are `lumi.remote.b286opcn01`.
 
 ## Receiving reports
 
-Create the appropriate gateway using the linked setup page. Before discovery, subscribe with `gateway.OnDeviceDiscoveredAsync += device => AqaraOppleTwoButtonsWirelesSwitchWikiExample.OnDiscoveredAsync(device, "<device id>");`. Keep the gateway alive while listening. `DeviceId` is the SID for Gateway2 or DID for MQTT.
+Create the appropriate gateway using the linked setup page. Before discovery, subscribe with `gateway.OnDeviceDiscoveredAsync += device => AqaraOppleTwoButtonsWirelessSwitchWikiExample.OnDiscoveredAsync(device, "<device id>");`. Keep the gateway alive while listening. `DeviceId` is the SID for Gateway2 or DID for MQTT.
 
 ```csharp
 using System;
 using System.Threading.Tasks;
 using MiHomeLib.Devices;
 
-public static class AqaraOppleTwoButtonsWirelesSwitchWikiExample
+public static class AqaraOppleTwoButtonsWirelessSwitchWikiExample
 {
     public static Task OnDiscoveredAsync(GatewaySubDeviceBase discovered, string deviceId)
     {
-        if (discovered is not AqaraOppleTwoButtonsWirelesSwitch device || device.DeviceId != deviceId)
+        if (discovered is not AqaraOppleTwoButtonsWirelessSwitch device || device.DeviceId != deviceId)
             return Task.CompletedTask;
 
         Console.WriteLine(device);
@@ -38,31 +38,27 @@ public static class AqaraOppleTwoButtonsWirelesSwitchWikiExample
             return Task.CompletedTask;
         };
 
-        device.OnVoltageChangeAsync += previous =>
+        device.OnVoltageChangeAsync += change =>
         {
-            var current = device.Voltage;
-            Console.WriteLine($"Voltage changed from {previous} to {current}");
+            Console.WriteLine($"Voltage changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnBatteryPercentChangeAsync += previous =>
+        device.OnBatteryPercentChangeAsync += change =>
         {
-            var current = device.BatteryPercent;
-            Console.WriteLine($"BatteryPercent changed from {previous} to {current}");
+            Console.WriteLine($"BatteryPercent changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnLinkQualityChangeAsync += previous =>
+        device.OnLinkQualityChangeAsync += change =>
         {
-            var current = device.LinkQuality;
-            Console.WriteLine($"LinkQuality changed from {previous} to {current}");
+            Console.WriteLine($"LinkQuality changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnChipTemperatureChangeAsync += previous =>
+        device.OnChipTemperatureChangeAsync += change =>
         {
-            var current = device.ChipTemperature;
-            Console.WriteLine($"ChipTemperature changed from {previous} to {current}");
+            Console.WriteLine($"ChipTemperature changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -75,7 +71,7 @@ Device properties hold received state. `LastTimeMessageReceived` is nullable UTC
 
 ## Device behavior
 
-Pair the switch as a wireless remote with the gateway so it reports button actions. ClickArg is declared on AqaraOppleWirelesSwitch. Actual button mappings still require physical verification for the target firmware.
+Pair the switch as a wireless remote with the gateway so it reports button actions. ClickArg is declared on AqaraOppleWirelessSwitch. Actual button mappings still require physical verification for the target firmware.
 
 ## Properties
 
@@ -86,27 +82,28 @@ Pair the switch as a wireless remote with the gateway so it reports button actio
 
 ## Events
 
-- `Func<AqaraOppleWirelesSwitch.ClickArg, Task> OnButton1ClickAsync` — Raised for each supported click report from button 1.
-- `Func<AqaraOppleWirelesSwitch.ClickArg, Task> OnButton2ClickAsync` — Raised for each supported click report from button 2.
-- `Func<float, Task> OnVoltageChangeAsync` — Raised on every report of the voltage, even if the value has not changed. The previous value is passed as an argument, the new one is in Voltage
-- `Func<byte, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. The previous value is passed as an argument, the new one is in BatteryPercent
-- `Func<byte, Task> OnLinkQualityChangeAsync` — Raised on every report of the link quality, even if the value has not changed. The previous value is passed as an argument, the new one is in LinkQuality
-- `Func<byte, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. The previous value is passed as an argument, the new one is in ChipTemperature
+- `Func<AqaraOppleWirelessSwitch.ClickArg, Task> OnButton1ClickAsync` — Raised for each supported click report from button 1.
+- `Func<AqaraOppleWirelessSwitch.ClickArg, Task> OnButton2ClickAsync` — Raised for each supported click report from button 2.
+- `Func<ValueChange<float>, Task> OnVoltageChangeAsync` — Raised on every report of the voltage, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync` — Raised on every report of the battery percent, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnLinkQualityChangeAsync` — Raised on every report of the link quality, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
+- `Func<ValueChange<byte>, Task> OnChipTemperatureChangeAsync` — Raised on every report of the chip temperature, even if the value has not changed. `Previous` is the value before the report, `Current` is the value after it and `TimestampUtc` is the reception time
 
 ## Value types
 
-- `AqaraOppleWirelesSwitch.ClickArg` values are `SingleClick = 1`, `DoubleClick = 2`, `TripleClick = 3`, `LongPressHold = 16`, `LongPressRelease = 17`.
+- `AqaraOppleWirelessSwitch.ClickArg` values are `SingleClick = 1`, `DoubleClick = 2`, `TripleClick = 3`, `LongPressHold = 16`, `LongPressRelease = 17`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous gateway discovery is obsolete in MiHomeLib 3.5 and is scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes a configured compatible `gateway` and the device's identifier in `deviceId`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example connects to an MQTT gateway, discovers the devices and blocks on the asynchronous calls.
 
 ```csharp
+var gateway = new MiHomeLib.MqttGateway.MultimodeGateway(ip, token);
 gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
-var device = gateway.GetDeviceById<AqaraOppleTwoButtonsWirelessSwitch>(deviceId);
+var device = gateway.GetDeviceById<AqaraOppleTwoButtonsWirelessSwitch>(did);
 if (device is not null) Console.WriteLine(device.BatteryPercent);
 ```
 

@@ -1,3 +1,7 @@
+# XiaomiMeshWallSwitchDoubleOpen (DHKG02CM)
+
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
+
 The device is listed in the MIoT catalog as `DHKG02ZM`; some physical units are marked `DHKG02CM`.
 
 ## Gateway support
@@ -24,15 +28,15 @@ public static class XiaomiMeshWallSwitchDoubleOpenWikiExample
 
         Console.WriteLine(device);
 
-        device.OnStateChangeLeftAsync += previous =>
+        device.OnStateChangeLeftAsync += change =>
         {
-            Console.WriteLine($"Left state changed from {previous} to {device.IsTurnedOnLeft}");
+            Console.WriteLine($"Left state changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnStateChangeRightAsync += previous =>
+        device.OnStateChangeRightAsync += change =>
         {
-            Console.WriteLine($"Right state changed from {previous} to {device.IsTurnedOnRight}");
+            Console.WriteLine($"Right state changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -54,10 +58,10 @@ public static class XiaomiMeshWallSwitchDoubleOpenWikiExample
             return Task.CompletedTask;
         };
 
-        device.OnIndicatorLightChangeAsync += previous =>
+        device.OnIndicatorLightChangeAsync += change =>
         {
             Console.WriteLine(
-                $"Indicator light changed from {previous} to {device.IsIndicatorLightEnabled}");
+                $"Indicator light changed from {change.Previous} to {change.Current}");
             return Task.CompletedTask;
         };
 
@@ -85,12 +89,12 @@ The left and right channels can be controlled independently. Power, wireless mod
 
 ## Events
 
-* `Func<bool, Task> OnStateChangeLeftAsync` — Raised on every left-channel state report, including unchanged values. Passes the previous state; the new state is in `IsTurnedOnLeft`.
-* `Func<bool, Task> OnStateChangeRightAsync` — Raised on every right-channel state report, including unchanged values. Passes the previous state; the new state is in `IsTurnedOnRight`.
+* `Func<ValueChange<bool>, Task> OnStateChangeLeftAsync` — Raised on every left-channel state report, including unchanged values. `Previous` holds the value before the report, `Current` the value after it, and `TimestampUtc` is the reception time.
+* `Func<ValueChange<bool>, Task> OnStateChangeRightAsync` — Raised on every right-channel state report, including unchanged values. `Previous` holds the value before the report, `Current` the value after it, and `TimestampUtc` is the reception time.
 * `Func<Task> OnClickAsync` — Device-level click event.
 * `Func<Task> OnLeftClickAsync` — Click event for the left physical button.
 * `Func<Task> OnRightClickAsync` — Click event for the right physical button.
-* `Func<bool, Task> OnIndicatorLightChangeAsync` — Raised on every indicator report, including unchanged values. Passes the previous state; the new state is in `IsIndicatorLightEnabled`.
+* `Func<ValueChange<bool>, Task> OnIndicatorLightChangeAsync` — Raised on every indicator report, including unchanged values. `Previous` holds the value before the report, `Current` the value after it, and `TimestampUtc` is the reception time.
 
 ## Command example
 
@@ -112,32 +116,36 @@ public static class XiaomiMeshWallSwitchDoubleOpenControlWikiExample
 
 ## Methods
 
-Async counterparts perform the same operation and return a `Task`. Synchronous methods wait for the operation to finish.
+All methods are asynchronous and accept an optional `CancellationToken`. Synchronous methods were removed in 4.0.
 
-* `void TurnOnLeft()` — Turn the left channel on. Async counterpart `TurnOnLeftAsync`.
-* `void TurnOffLeft()` — Turn the left channel off. Async counterpart `TurnOffLeftAsync`.
-* `void TurnOnRight()` — Turn the right channel on. Async counterpart `TurnOnRightAsync`.
-* `void TurnOffRight()` — Turn the right channel off. Async counterpart `TurnOffRightAsync`.
-* `void ToggleLeft()` — Toggle the left channel. Async counterpart `ToggleLeftAsync`.
-* `void ToggleRight()` — Toggle the right channel. Async counterpart `ToggleRightAsync`.
-* `void SetModeLeft(XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode)` — Set the left button mode. Async counterpart `SetModeLeftAsync`.
-* `void SetModeRight(XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode)` — Set the right button mode. Async counterpart `SetModeRightAsync`.
-* `void SetIndicatorLight(bool enabled)` — Turn the indicator light on or off. Async counterpart `SetIndicatorLightAsync`.
-* `void SetPowerChangeValue(XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue value)` — Set the power-change service value. Async counterpart `SetPowerChangeValueAsync`.
+* `Task TurnOnLeftAsync(CancellationToken cancellationToken = default)` — Turn the left channel on.
+* `Task TurnOffLeftAsync(CancellationToken cancellationToken = default)` — Turn the left channel off.
+* `Task ToggleLeftAsync(CancellationToken cancellationToken = default)` — Toggle the left channel.
+* `Task TurnOnRightAsync(CancellationToken cancellationToken = default)` — Turn the right channel on.
+* `Task TurnOffRightAsync(CancellationToken cancellationToken = default)` — Turn the right channel off.
+* `Task ToggleRightAsync(CancellationToken cancellationToken = default)` — Toggle the right channel.
+* `Task SetModeLeftAsync(XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode, CancellationToken cancellationToken = default)` — Set the left button mode.
+* `Task SetModeRightAsync(XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode, CancellationToken cancellationToken = default)` — Set the right button mode.
+* `Task SetIndicatorLightAsync(bool enabled, CancellationToken cancellationToken = default)` — Turn the indicator light on or off.
+* `Task SetPowerChangeValueAsync(XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue value, CancellationToken cancellationToken = default)` — Set the power-change service value.
 
 ## Value types
 
 * `WirelessMode` values are `WiredAndWireless = 0`, `WirelessOnly = 1`.
 * `PowerChangeValue` values are `Value15 = 0`, `Value20 = 1`, `Value25 = 2`. The MIoT spec does not specify units for these values.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized `XiaomiMeshWallSwitchDoubleOpen` named `device`. The property shows the latest state received from the gateway.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example builds the objects it needs and blocks on the asynchronous calls. The property shows the latest state received from the gateway.
 
 ```csharp
+var gateway = new MiHomeLib.MqttGateway.MultimodeGateway(ip, token);
+gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
+var device = gateway.GetDeviceById<XiaomiMeshWallSwitchDoubleOpen>(did);
+if (device is null) return;
 device.TurnOnLeftAsync().GetAwaiter().GetResult();
 var value = device.IsTurnedOnLeft;
 Console.WriteLine(value);

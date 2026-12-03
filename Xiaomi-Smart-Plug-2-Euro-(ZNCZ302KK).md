@@ -1,13 +1,13 @@
 # XiaomiSmartPlug2Euro (ZNCZ302KK)
 
-Version 3.0 API. Namespace `MiHomeLib.MiioDevices`.
+Version 4.0 API. Namespace `MiHomeLib.MiioDevices`.
 
 ## Connection
 
 Before using this device you need to get ip/token\
 Please follow [this guide](https://github.com/al-one/hass-xiaomi-miot/tree/3fd43dd16f37390ae258654592b36847e81265a2?tab=readme-ov-file#obtain-miio-token) to get them
 
-Construct the device with its IP and token, and dispose it when finished. Constructors can perform network initialization. Get methods request fresh values. Methods with Async suffix return tasks, and synchronous methods wait for the same operation. Commands can change device settings or start physical actions.
+Construct the device with its IP and token, and dispose it when finished. Constructors make no network requests; the first call that needs the connection makes it. Get methods request fresh values. Every operation is asynchronous and accepts an optional `CancellationToken`. Commands can change device settings or start physical actions.
 
 ```csharp
 using System;
@@ -34,47 +34,42 @@ Snapshot properties are local values from that read. For nonrepeatable commands,
 ## Constructors
 
 - `XiaomiSmartPlug2Euro(string ip, string token)`.
+- `XiaomiSmartPlug2Euro(MiioDeviceOptions options)`.
 
-## Properties
+## Device information
 
-- `uint UptimeSeconds`.
-- `string MiioVersion`.
-- `string Mac`.
-- `string FirmwareVersion`.
-- `string Hardware`.
-- `MiotGenericDevice.WifiSettings Wifi`.
-- `MiotGenericDevice.NetifSettings Network`.
+The constructor caches nothing. Call `await GetInfoAsync()` for a fresh `MiioDeviceInfo` with `Model`, `FirmwareVersion`, `Hardware`, `MiioVersion`, `Mac`, `UptimeSeconds`, `Wifi` and `Network`.
 
 ## Methods
 
-Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
+All methods are asynchronous and accept an optional `CancellationToken`. Synchronous methods were removed in 4.0.
 
-- `bool GetPowerState()` — Get power state on/off Async counterpart `GetPowerStateAsync`.
-- `void TurnOn()` — Turn on power on the plug Async counterpart `TurnOnAsync`.
-- `void TurnOff()` — Turn off power on the plug Async counterpart `TurnOffAsync`.
-- `void TogglePower()` — Toggle power on the plug Async counterpart `TogglePowerAsync`.
-- `XiaomiSmartPlug2Euro.PowerOnState GetDefaultPowerOnState()` — Enter the state after electricity outage: restore last state, turn on, turn off Async counterpart `GetDefaultPowerOnStateAsync`.
-- `void SetDefaultPowerOnState(XiaomiSmartPlug2Euro.PowerOnState value)` — Sets DefaultPowerOnState on the device. Async counterpart `SetDefaultPowerOnStateAsync`.
-- `XiaomiSmartPlug2Euro.FaultStateValue GetDeviceFaultState()` — Get fault state of the plug Async counterpart `GetDeviceFaultStateAsync`.
-- `bool GetChargingProtectionEnabled()` — Enable/disable charging protection functionality Async counterpart `GetChargingProtectionEnabledAsync`.
-- `void SetChargingProtectionEnabled(bool value)` — Sets ChargingProtectionEnabled on the device. Async counterpart `SetChargingProtectionEnabledAsync`.
-- `ushort GetChargingProtectionPowerThreshold()` — Charging protection power threshold in watt If power is less than this threshold (for specific amount of time) plug will turn off automatically Async counterpart `GetChargingProtectionPowerThresholdAsync`.
-- `void SetChargingProtectionPowerThreshold(ushort value)` — Sets ChargingProtectionPowerThreshold on the device. Async counterpart `SetChargingProtectionPowerThresholdAsync`.
-- `ushort GetChargingProtectionTime()` — Charging protection time in minutes. If power is less than specific threshold for this amount of minutes the plug will turn off automatically Async counterpart `GetChargingProtectionTimeAsync`.
-- `void SetChargingProtectionTime(ushort value)` — Sets ChargingProtectionTime on the device. Async counterpart `SetChargingProtectionTimeAsync`.
-- `bool GetCyclingEnabled()` — Enable/disable cycle Async counterpart `GetCyclingEnabledAsync`.
-- `void SetCyclingEnabled(bool value)` — Sets CyclingEnabled on the device. Async counterpart `SetCyclingEnabledAsync`.
-- `(ushort, ushort, XiaomiSmartPlug2Euro.CycleState, byte) GetCycleData()` — Enable/disable cycling This plug can turn on/off specific amount of times. minutesOn - amount of minutes in "turn on" state in range 0 - 1439. minutesOff - amount of minutes in "turn off" state in range 0 - 1439. cycleState - what state should be in the end of cycle: turn off, turn on, restore last cyclesCount - amount of cycles in range 0 - 10 (0 - unlimited) Async counterpart `GetCycleDataAsync`.
-- `void SetCycleData((ushort, ushort, XiaomiSmartPlug2Euro.CycleState, byte) value)` — Sets CycleData on the device. Async counterpart `SetCycleDataAsync`.
-- `bool GetPhysicalControlBlocked()` — Enable/disable lock of physical button on the plug Async counterpart `GetPhysicalControlBlockedAsync`.
-- `void SetPhysicalControlBlocked(bool value)` — Sets PhysicalControlBlocked on the device. Async counterpart `SetPhysicalControlBlockedAsync`.
-- `bool GetMaxPowerLimitEnabled()` — Enable/disable max power limit for the plug After reaching this limit plug will turn off Async counterpart `GetMaxPowerLimitEnabledAsync`.
-- `void SetMaxPowerLimitEnabled(bool value)` — Sets MaxPowerLimitEnabled on the device. Async counterpart `SetMaxPowerLimitEnabledAsync`.
-- `ushort GetMaxPowerThreshold()` — Max power threshold in watts, range 300 - 3600, step 100 Works only if max power limit is enabled Async counterpart `GetMaxPowerThresholdAsync`.
-- `void SetMaxPowerThreshold(ushort value)` — Sets MaxPowerThreshold on the device. Async counterpart `SetMaxPowerThresholdAsync`.
-- `ushort GetCurrentElectricPower()` — Get current power in watts, range 0 - 5000 Async counterpart `GetCurrentElectricPowerAsync`.
-- `bool GetLedEnabled()` — Enable/disable led indicator of the plug Async counterpart `GetLedEnabledAsync`.
-- `void SetLedEnabled(bool value)` — Sets LedEnabled on the device. Async counterpart `SetLedEnabledAsync`.
+- `Task<bool> GetPowerStateAsync(CancellationToken cancellationToken = default)` — Get power state on/off.
+- `Task TurnOnAsync(CancellationToken cancellationToken = default)` — Turn on power on the plug.
+- `Task TurnOffAsync(CancellationToken cancellationToken = default)` — Turn off power on the plug.
+- `Task TogglePowerAsync(CancellationToken cancellationToken = default)` — Toggle power on the plug.
+- `Task<XiaomiSmartPlug2Euro.PowerOnState> GetDefaultPowerOnStateAsync(CancellationToken cancellationToken = default)` — Enter the state after electricity outage: restore last state, turn on, turn off.
+- `Task SetDefaultPowerOnStateAsync(XiaomiSmartPlug2Euro.PowerOnState value, CancellationToken cancellationToken = default)` — Sets DefaultPowerOnState on the device.
+- `Task<XiaomiSmartPlug2Euro.FaultStateValue> GetDeviceFaultStateAsync(CancellationToken cancellationToken = default)` — Get fault state of the plug.
+- `Task<bool> GetChargingProtectionEnabledAsync(CancellationToken cancellationToken = default)` — Enable/disable charging protection functionality.
+- `Task SetChargingProtectionEnabledAsync(bool value, CancellationToken cancellationToken = default)` — Sets ChargingProtectionEnabled on the device.
+- `Task<ushort> GetChargingProtectionPowerThresholdAsync(CancellationToken cancellationToken = default)` — Charging protection power threshold in watt If power is less than this threshold (for specific amount of time) plug will turn off automatically.
+- `Task SetChargingProtectionPowerThresholdAsync(ushort value, CancellationToken cancellationToken = default)` — Sets ChargingProtectionPowerThreshold on the device.
+- `Task<ushort> GetChargingProtectionTimeAsync(CancellationToken cancellationToken = default)` — Charging protection time in minutes. If power is less than specific threshold for this amount of minutes the plug will turn off automatically.
+- `Task SetChargingProtectionTimeAsync(ushort value, CancellationToken cancellationToken = default)` — Sets ChargingProtectionTime on the device.
+- `Task<bool> GetCyclingEnabledAsync(CancellationToken cancellationToken = default)` — Enable/disable cycle.
+- `Task SetCyclingEnabledAsync(bool value, CancellationToken cancellationToken = default)` — Sets CyclingEnabled on the device.
+- `Task<(ushort minutesOn, ushort minutesOff, XiaomiSmartPlug2Euro.CycleState cycleState, byte cyclesCount)> GetCycleDataAsync(CancellationToken cancellationToken = default)` — Enable/disable cycling This plug can turn on/off specific amount of times. minutesOn - amount of minutes in "turn on" state in range 0 - 1439. minutesOff - amount of minutes in "turn off" state in range 0 - 1439. cycleState - what state should be in the end of cycle: turn off, turn on, restore last cyclesCount - amount of cycles in range 0 - 10 (0 - unlimited).
+- `Task SetCycleDataAsync((ushort minutesOn, ushort minutesOff, XiaomiSmartPlug2Euro.CycleState cycleState, byte cyclesCount) value, CancellationToken cancellationToken = default)` — Sets CycleData on the device.
+- `Task<bool> GetPhysicalControlBlockedAsync(CancellationToken cancellationToken = default)` — Enable/disable lock of physical button on the plug.
+- `Task SetPhysicalControlBlockedAsync(bool value, CancellationToken cancellationToken = default)` — Sets PhysicalControlBlocked on the device.
+- `Task<bool> GetMaxPowerLimitEnabledAsync(CancellationToken cancellationToken = default)` — Enable/disable max power limit for the plug After reaching this limit plug will turn off.
+- `Task SetMaxPowerLimitEnabledAsync(bool value, CancellationToken cancellationToken = default)` — Sets MaxPowerLimitEnabled on the device.
+- `Task<ushort> GetMaxPowerThresholdAsync(CancellationToken cancellationToken = default)` — Max power threshold in watts, range 300 - 3600, step 100 Works only if max power limit is enabled.
+- `Task SetMaxPowerThresholdAsync(ushort value, CancellationToken cancellationToken = default)` — Sets MaxPowerThreshold on the device.
+- `Task<ushort> GetCurrentElectricPowerAsync(CancellationToken cancellationToken = default)` — Get current power in watts, range 0 - 5000.
+- `Task<bool> GetLedEnabledAsync(CancellationToken cancellationToken = default)` — Enable/disable led indicator of the plug.
+- `Task SetLedEnabledAsync(bool value, CancellationToken cancellationToken = default)` — Sets LedEnabled on the device.
 
 ## Value types
 
@@ -82,17 +77,18 @@ Async counterparts perform the same operation and return a Task or Task result. 
 - `CycleState` values are `TurnOff = 0`, `TurnOn = 1`, `RestoreLast = 2`.
 - `FaultStateValue` values are `NoFaults = 0`, `OverTemperature = 1`, `Overloaded = 2`.
 
-- `MiotGenericDevice.WifiSettings` contains `string Ssid`, `string Bssid`, `int Rssi`, `int Freq`.
-- `MiotGenericDevice.NetifSettings` contains `string Ip`, `string Mask`, `string Gateway`.
+- `MiioWifiInfo` contains `string Ssid`, `string Bssid`, `int Rssi`, `int Frequency`.
+- `MiioNetworkInfo` contains `string Ip`, `string Mask`, `string Gateway`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized `XiaomiSmartPlug2Euro` named `device`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example builds the objects it needs and blocks on the asynchronous calls.
 
 ```csharp
+var device = new MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro(ip, token);
 device.TurnOnAsync().GetAwaiter().GetResult();
 var value = device.GetPowerStateAsync().GetAwaiter().GetResult();
 Console.WriteLine(value);

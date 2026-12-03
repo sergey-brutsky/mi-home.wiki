@@ -1,12 +1,12 @@
 # XiaomiRobotVacuumMop3C (B106CN)
 
-Version 3.0 API. Namespace `MiHomeLib.MiioDevices`.
+Version 4.0 API. Namespace `MiHomeLib.MiioDevices`.
 
 ## Connection
 
 Obtain the device IP address and miio token before connecting. Use the token-extraction instructions for the device's firmware. [Token guide](https://github.com/al-one/hass-xiaomi-miot#obtain-miio-token)
 
-Construct the device with its IP and token, and dispose it when finished. Constructors can perform network initialization. Get methods request fresh values. Methods with Async suffix return tasks, and synchronous methods wait for the same operation. Commands can change device settings or start physical actions.
+Construct the device with its IP and token, and dispose it when finished. Constructors make no network requests; the first call that needs the connection makes it. Get methods request fresh values. Every operation is asynchronous and accepts an optional `CancellationToken`. Commands can change device settings or start physical actions.
 
 ```csharp
 using System;
@@ -33,36 +33,31 @@ Snapshot properties are local values from that read. For nonrepeatable commands,
 ## Constructors
 
 - `XiaomiRobotVacuumMop3C(string ip, string token)`.
+- `XiaomiRobotVacuumMop3C(MiioDeviceOptions options)`.
 
-## Properties
+## Device information
 
-- `uint UptimeSeconds`.
-- `string MiioVersion`.
-- `string Mac`.
-- `string FirmwareVersion`.
-- `string Hardware`.
-- `MiotGenericDevice.WifiSettings Wifi`.
-- `MiotGenericDevice.NetifSettings Network`.
+The constructor caches nothing. Call `await GetInfoAsync()` for a fresh `MiioDeviceInfo` with `Model`, `FirmwareVersion`, `Hardware`, `MiioVersion`, `Mac`, `UptimeSeconds`, `Wifi` and `Network`.
 
 ## Methods
 
-Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
+All methods are asynchronous and accept an optional `CancellationToken`. Synchronous methods were removed in 4.0.
 
-- `XiaomiRobotVacuumMop3C.DeviceStatus GetStatus()` — Reads the current state and settings in one MIoT request. Async counterpart `GetStatusAsync`.
-- `ushort GetBatteryPercent()` — Returns vacuum battery percentage Async counterpart `GetBatteryPercentAsync`.
-- `XiaomiRobotVacuumMop3C.Status GetState()` — Returns vacuum status Async counterpart `GetStateAsync`.
-- `void SetCleaningMode(XiaomiRobotVacuumMop3C.CleaningMode cleaningMode)` — Set up cleaning mode of the vacuum Async counterpart `SetCleaningModeAsync`.
-- `XiaomiRobotVacuumMop3C.CleaningMode GetCleaningMode()` — Returns cleaning mode of the vacuum Async counterpart `GetCleaningModeAsync`.
-- `void SetSweepType(XiaomiRobotVacuumMop3C.SweepType sweepType)` — Set sweep type for vacuum Async counterpart `SetSweepTypeAsync`.
-- `XiaomiRobotVacuumMop3C.SweepType GetSweepType()` — Get type of cleaning sweep Async counterpart `GetSweepTypeAsync`.
-- `void FindMe()` — Find the vacuum via voice search Async counterpart `FindMeAsync`.
-- `void StartCleaning(XiaomiRobotVacuumMop3C.CleaningType ct)` — Start cleaning with selected mode Async counterpart `StartCleaningAsync`.
-- `void StopCleaning()` — Stop cleaning (only stop !, no return to the dock station) Async counterpart `StopCleaningAsync`.
-- `void GoHome()` — Go to the dock station for charging Async counterpart `GoHomeAsync`.
-- `void SetVoiceLevel(ushort level)` — Set vacuum voice level Async counterpart `SetVoiceLevelAsync`.
-- `ushort GetVoiceLevel()` — Get vacuum voice level Voice level is in range 0 - 10, with step 1 Async counterpart `GetVoiceLevelAsync`.
-- `XiaomiRobotVacuumMop3C.NoDisturbingSettings GetDndSettings()` — Get vacuum no disturbing settings Async counterpart `GetDndSettingsAsync`.
-- `XiaomiRobotVacuumMop3C.SweepConsumables GetConsumables()` — Get sweep consumables info Async counterpart `GetConsumablesAsync`.
+- `Task<XiaomiRobotVacuumMop3C.DeviceStatus> GetStatusAsync(CancellationToken cancellationToken = default)` — Reads the current state and settings in one MIoT request.
+- `Task<ushort> GetBatteryPercentAsync(CancellationToken cancellationToken = default)` — Returns vacuum battery percentage.
+- `Task<XiaomiRobotVacuumMop3C.Status> GetStateAsync(CancellationToken cancellationToken = default)` — Returns vacuum status.
+- `Task SetCleaningModeAsync(XiaomiRobotVacuumMop3C.CleaningMode cleaningMode, CancellationToken cancellationToken = default)` — Set up cleaning mode of the vacuum.
+- `Task<XiaomiRobotVacuumMop3C.CleaningMode> GetCleaningModeAsync(CancellationToken cancellationToken = default)` — Returns cleaning mode of the vacuum.
+- `Task SetSweepTypeAsync(XiaomiRobotVacuumMop3C.SweepType sweepType, CancellationToken cancellationToken = default)` — Set sweep type for vacuum.
+- `Task<XiaomiRobotVacuumMop3C.SweepType> GetSweepTypeAsync(CancellationToken cancellationToken = default)` — Get type of cleaning sweep.
+- `Task FindMeAsync(CancellationToken cancellationToken = default)` — Find the vacuum via voice search.
+- `Task StartCleaningAsync(XiaomiRobotVacuumMop3C.CleaningType ct, CancellationToken cancellationToken = default)` — Start cleaning with selected mode.
+- `Task StopCleaningAsync(CancellationToken cancellationToken = default)` — Stop cleaning (only stop !, no return to the dock station).
+- `Task GoHomeAsync(CancellationToken cancellationToken = default)` — Go to the dock station for charging.
+- `Task SetVoiceLevelAsync(ushort level, CancellationToken cancellationToken = default)` — Set vacuum voice level.
+- `Task<ushort> GetVoiceLevelAsync(CancellationToken cancellationToken = default)` — Get vacuum voice level Voice level is in range 0 - 10, with step 1.
+- `Task<XiaomiRobotVacuumMop3C.NoDisturbingSettings> GetDndSettingsAsync(CancellationToken cancellationToken = default)` — Get vacuum no disturbing settings.
+- `Task<XiaomiRobotVacuumMop3C.SweepConsumables> GetConsumablesAsync(CancellationToken cancellationToken = default)` — Get sweep consumables info.
 
 ## Value types
 
@@ -74,17 +69,18 @@ Async counterparts perform the same operation and return a Task or Task result. 
 - `NoDisturbingSettings` contains `bool IsNoDisturbingEnabled`, `int DndStartingHour`, `int DndStartingMinute`, `int DndEndingHour`, `int DndEndingMinute`.
 - `SweepConsumables` contains `uint SideBrushLifeHours`, `ushort SideBrushLifePercent`, `ushort MainBrushLifePercent`, `uint MainBrushLifeHours`, `ushort HepaFilterLifePercent`, `uint HepaFilterLifeHours`, `ushort MopLifePercent`, `uint MopLifeHours`.
 
-- `MiotGenericDevice.WifiSettings` contains `string Ssid`, `string Bssid`, `int Rssi`, `int Freq`.
-- `MiotGenericDevice.NetifSettings` contains `string Ip`, `string Mask`, `string Gateway`.
+- `MiioWifiInfo` contains `string Ssid`, `string Bssid`, `int Rssi`, `int Frequency`.
+- `MiioNetworkInfo` contains `string Ip`, `string Mask`, `string Gateway`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized `XiaomiRobotVacuumMop3C` named `device`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example builds the objects it needs and blocks on the asynchronous calls.
 
 ```csharp
+var device = new MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C(ip, token);
 device.GoHomeAsync().GetAwaiter().GetResult();
 var value = device.GetBatteryPercentAsync().GetAwaiter().GetResult();
 Console.WriteLine(value);

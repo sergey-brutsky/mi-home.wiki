@@ -1,3 +1,7 @@
+# XiaomiMeshWallSwitchSingleOpen (DHKG01CM)
+
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
+
 ## Gateway support
 
 - [Multimode Gateway](./Multimode-Gateway), [Multimode Gateway 2 China](./Multimode-Gateway-2-China) and [Global](./Multimode-Gateway-2-Global) through BLE Mesh. Gateway2 and Aqara Hub E1 do not provide this Mesh path.
@@ -22,9 +26,9 @@ public static class XiaomiMeshWallSwitchSingleOpenWikiExample
 
         Console.WriteLine(device);
 
-        device.OnStateChangeAsync += previous =>
+        device.OnStateChangeAsync += change =>
         {
-            Console.WriteLine($"OnStateChangeAsync received {previous}");
+            Console.WriteLine($"OnStateChangeAsync {change.Previous} -> {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -34,9 +38,9 @@ public static class XiaomiMeshWallSwitchSingleOpenWikiExample
             return Task.CompletedTask;
         };
 
-        device.OnIndicatorLightChangeAsync += previous =>
+        device.OnIndicatorLightChangeAsync += change =>
         {
-            Console.WriteLine($"OnIndicatorLightChangeAsync received {previous}");
+            Console.WriteLine($"OnIndicatorLightChangeAsync {change.Previous} -> {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -63,9 +67,9 @@ WirelessOnly mode makes the physical button report clicks without controlling th
 
 ## Events
 
-- `Func<bool, Task> OnStateChangeAsync` — Raised on every state report, including unchanged values. Passes the previous state; the new state is in IsTurnedOn.
+- `Func<ValueChange<bool>, Task> OnStateChangeAsync` — Raised on every state report, including unchanged values. `Previous` and `Current` carry the value before and after the report; `TimestampUtc` is the reception time.
 - `Func<Task> OnClickAsync` — Physical click on the switch button
-- `Func<bool, Task> OnIndicatorLightChangeAsync` — Raised on every indicator report, including unchanged values. Passes the previous state; the new state is in IsIndicatorLightEnabled.
+- `Func<ValueChange<bool>, Task> OnIndicatorLightChangeAsync` — Raised on every indicator report, including unchanged values. `Previous` and `Current` carry the value before and after the report; `TimestampUtc` is the reception time.
 
 ## Command example
 
@@ -84,28 +88,32 @@ public static class XiaomiMeshWallSwitchSingleOpenControlWikiExample
 
 ## Methods
 
-Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
+All methods are asynchronous and accept an optional `CancellationToken`. Synchronous methods were removed in 4.0.
 
-- `void TurnOn()` — Turn the switch on Async counterpart `TurnOnAsync`.
-- `void TurnOff()` — Turn the switch off Async counterpart `TurnOffAsync`.
-- `void Toggle()` — Toggle the switch state through the toggle service (write-only property, value 1) Async counterpart `ToggleAsync`.
-- `void SetMode(XiaomiMeshWallSwitchSingleOpen.WirelessMode mode)` — Wired and wireless mode: wireless only disables the physical wall switch Async counterpart `SetModeAsync`.
-- `void SetIndicatorLight(bool enabled)` — Turn the indicator light on or off Async counterpart `SetIndicatorLightAsync`.
-- `void SetPowerChangeValue(XiaomiMeshWallSwitchSingleOpen.PowerChangeValue value)` — Set the value of the power-change service (write-only) Async counterpart `SetPowerChangeValueAsync`.
+- `Task TurnOnAsync(CancellationToken cancellationToken = default)` — Turn the switch on.
+- `Task TurnOffAsync(CancellationToken cancellationToken = default)` — Turn the switch off.
+- `Task ToggleAsync(CancellationToken cancellationToken = default)` — Toggle the switch state through the toggle service (write-only property, value 1).
+- `Task SetModeAsync(XiaomiMeshWallSwitchSingleOpen.WirelessMode mode, CancellationToken cancellationToken = default)` — Wired and wireless mode: wireless only disables the physical wall switch.
+- `Task SetIndicatorLightAsync(bool enabled, CancellationToken cancellationToken = default)` — Turn the indicator light on or off.
+- `Task SetPowerChangeValueAsync(XiaomiMeshWallSwitchSingleOpen.PowerChangeValue value, CancellationToken cancellationToken = default)` — Set the value of the power-change service (write-only).
 
 ## Value types
 
 - `WirelessMode` values are `WiredAndWireless = 0`, `WirelessOnly = 1`.
 - `PowerChangeValue` values are `Value15 = 0`, `Value20 = 1`, `Value25 = 2`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized `XiaomiMeshWallSwitchSingleOpen` named `device`. The property shows the latest state received from the gateway.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example builds the objects it needs and blocks on the asynchronous calls. The property shows the latest state received from the gateway.
 
 ```csharp
+var gateway = new MiHomeLib.MqttGateway.MultimodeGateway(ip, token);
+gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
+var device = gateway.GetDeviceById<XiaomiMeshWallSwitchSingleOpen>(did);
+if (device is null) return;
 device.TurnOnAsync().GetAwaiter().GetResult();
 var value = device.IsTurnedOn;
 Console.WriteLine(value);

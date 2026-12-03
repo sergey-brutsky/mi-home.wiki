@@ -2,19 +2,19 @@
 
 ## When to use
 
-A long-running service can bridge Xiaomi/Aqara devices to MQTT or Home Assistant, send notifications, or feed a dashboard, including on a Raspberry Pi. Discovering devices during startup makes them available to the rest of the application, while asynchronous shutdown lets the gateways stop network work and finish active event handlers cleanly.
+A long-running service can bridge Xiaomi/Aqara devices to MQTT or Home Assistant, send notifications, or feed a dashboard, including on a Raspberry Pi. Hosted services construct their gateways at startup, discover devices once, and dispose the gateways asynchronously on shutdown. Constructors in MiHomeLib 4.0 make no network requests, so they can run directly in `ExecuteAsync` without `Task.Run`.
 
 ## Create the project
 
 ```sh
 dotnet new worker -n MyHome
 cd MyHome
-dotnet add package MiHomeLib
+dotnet add package MiHomeLib --version 4.0.0
 ```
 
 ## Configuration
 
-Configure gateways in `appsettings.json`:
+Configure gateways in `appsettings.json`. Each entry binds directly to the MiHomeLib option objects:
 
 ```json
 {
@@ -29,15 +29,19 @@ Configure gateways in `appsettings.json`:
       {
         "Name": "home",
         "Kind": "XiaomiGateway2",
-        "Ip": "192.168.1.10",
-        "Token": "<32 hex characters>"
+        "Gateway2": {
+          "Ip": "192.168.1.10",
+          "Token": "<32 hex characters>"
+        }
       },
       {
         "Name": "hub",
         "Kind": "MultimodeGateway",
-        "Ip": "192.168.1.11",
-        "Token": "<32 hex characters>",
-        "Did": ""
+        "Mqtt": {
+          "Ip": "192.168.1.11",
+          "Token": "<32 hex characters>",
+          "Did": ""
+        }
       }
     ]
   }
@@ -48,19 +52,19 @@ Configure gateways in `appsettings.json`:
 |---|---|
 | `Name` | Every gateway; identifies it in `GatewayRegistry`. |
 | `Kind` | Every gateway: `XiaomiGateway2`, `MultimodeGateway`, `MultimodeGateway2China`, `MultimodeGateway2Global`, or `AqaraHubE1China`. |
-| `Ip`, `Token` | Every gateway. |
-| `Did` | MQTT gateways; optional when the gateway device identifier is not available. |
-| `GatewaySid` | `XiaomiGateway2`; optional when the gateway SID is not needed to select a gateway. |
-| `MqttPort` | MQTT gateways; defaults to `1883`. |
+| `Gateway2` | `XiaomiGateway2`; binds to `Gateway2Options` (`Ip`, `Token`, optional `GatewaySid`, timeouts). |
+| `Mqtt` | MQTT gateways; binds to `MqttGatewayOptions` (`Ip`, `Token`, `Did`, optional `MqttPort` and `ReconnectDelays`). |
 
-Do not commit real gateway tokens. Use .NET user secrets or environment variables such as `MiHome__Gateways__0__Token`. See the [Gateway Setup guide](https://github.com/sergey-brutsky/mi-home/wiki/Gateway-Setup) for how to obtain a token and prepare a gateway.
+Do not commit real gateway tokens. Use .NET user secrets or environment variables such as `MiHome__Gateways__0__Gateway2__Token`. See the [Gateway Setup guide](https://github.com/sergey-brutsky/mi-home/wiki/Gateway-Setup) for how to obtain a token and prepare a gateway.
 
 ## Code
 
-### `GatewayOptions.cs`
+### `GatewayRegistration.cs`
 
 ```csharp
+// doc:skip — one file of the multi-file sample; build samples/MiHomeWorkerService instead
 using System.Collections.Generic;
+using MiHomeLib;
 
 namespace MiHomeWorkerService;
 
@@ -73,26 +77,28 @@ public enum GatewayKind
     AqaraHubE1China,
 }
 
-public sealed class GatewayOptions
+/// <summary>
+/// One entry of the "MiHome:Gateways" array. The connection settings are the library option
+/// objects, so the configuration binds directly to their properties.
+/// </summary>
+public sealed class GatewayRegistration
 {
-    public string Name { get; set; }
+    public string Name { get; set; } = "";
     public GatewayKind Kind { get; set; }
-    public string Ip { get; set; }
-    public string Token { get; set; }
-    public string Did { get; set; } = "";
-    public string GatewaySid { get; set; }
-    public int MqttPort { get; set; } = 1883;
+    public Gateway2Options Gateway2 { get; set; } = new();
+    public MqttGatewayOptions Mqtt { get; set; } = new();
 }
 
 public sealed class MiHomeOptions
 {
-    public List<GatewayOptions> Gateways { get; set; } = new();
+    public List<GatewayRegistration> Gateways { get; set; } = new();
 }
 ```
 
 ### `GatewayRegistry.cs`
 
 ```csharp
+// doc:skip — one file of the multi-file sample; build samples/MiHomeWorkerService instead
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -154,6 +160,7 @@ public sealed class GatewayRegistry
 ### `GatewayHostedService.cs`
 
 ```csharp
+// doc:skip — one file of the multi-file sample; build samples/MiHomeWorkerService instead
 using System;
 using System.Linq;
 using System.Threading;
@@ -161,6 +168,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using MiHomeLib;
 using MiHomeLib.Devices;
 using MiHomeLib.MqttGateway;
 using MiHomeLib.XiaomiGateway2;
@@ -186,7 +194,7 @@ public sealed class GatewayHostedService : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var startups = _options.Gateways.Select(gateway =>
-            Task.Run(() => InitializeGatewayAsync(gateway, stoppingToken)));
+            InitializeGatewayAsync(gateway, stoppingToken));
         await Task.WhenAll(startups).ConfigureAwait(false);
         await Task.Delay(Timeout.Infinite, stoppingToken).ConfigureAwait(false);
     }
@@ -198,17 +206,17 @@ public sealed class GatewayHostedService : BackgroundService
             .Select(gateway => gateway.DisposeAsync().AsTask())).ConfigureAwait(false);
     }
 
-    private async Task InitializeGatewayAsync(GatewayOptions options, CancellationToken stoppingToken)
+    private async Task InitializeGatewayAsync(GatewayRegistration registration, CancellationToken stoppingToken)
     {
         IAsyncDisposable gateway = null;
         try
         {
             stoppingToken.ThrowIfCancellationRequested();
-            gateway = CreateGateway(options);
-            SubscribeToEvents(options.Name, gateway);
+            gateway = CreateGateway(registration);
+            SubscribeToEvents(registration.Name, gateway);
             await DiscoverDevicesAsync(gateway, stoppingToken).ConfigureAwait(false);
             stoppingToken.ThrowIfCancellationRequested();
-            _registry.Add(options.Name, gateway);
+            _registry.Add(registration.Name, gateway);
             gateway = null;
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -217,33 +225,54 @@ public sealed class GatewayHostedService : BackgroundService
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "Failed to initialize gateway '{GatewayName}'.", options.Name);
+            _logger.LogError(exception, "Failed to initialize gateway '{GatewayName}'.", registration.Name);
             if (gateway is not null)
             {
                 try { await gateway.DisposeAsync().ConfigureAwait(false); }
                 catch (Exception disposalException)
                 {
-                    _logger.LogError(disposalException, "Failed to dispose gateway '{GatewayName}' after initialization failed.", options.Name);
+                    _logger.LogError(disposalException, "Failed to dispose gateway '{GatewayName}' after initialization failed.", registration.Name);
                 }
             }
         }
     }
 
-    private IAsyncDisposable CreateGateway(GatewayOptions options) =>
-        options.Kind switch
+    private IAsyncDisposable CreateGateway(GatewayRegistration registration) =>
+        registration.Kind switch
         {
             GatewayKind.XiaomiGateway2 =>
-                new XiaomiGateway2(options.Ip, options.Token, options.GatewaySid, _loggerFactory),
+                new XiaomiGateway2(WithLogger(registration.Gateway2)),
             GatewayKind.MultimodeGateway =>
-                new MultimodeGateway(options.Ip, options.Token, options.Did, options.MqttPort, _loggerFactory),
+                new MultimodeGateway(WithLogger(registration.Mqtt)),
             GatewayKind.MultimodeGateway2China =>
-                new MultimodeGateway2China(options.Ip, options.Token, options.Did, options.MqttPort, _loggerFactory),
+                new MultimodeGateway2China(WithLogger(registration.Mqtt)),
             GatewayKind.MultimodeGateway2Global =>
-                new MultimodeGateway2Global(options.Ip, options.Token, options.Did, options.MqttPort, _loggerFactory),
+                new MultimodeGateway2Global(WithLogger(registration.Mqtt)),
             GatewayKind.AqaraHubE1China =>
-                new AqaraHubE1China(options.Ip, options.Token, options.Did, options.MqttPort, _loggerFactory),
-            _ => throw new ArgumentOutOfRangeException(nameof(options.Kind), options.Kind, "Unsupported gateway kind."),
+                new AqaraHubE1China(WithLogger(registration.Mqtt)),
+            _ => throw new ArgumentOutOfRangeException(nameof(registration.Kind), registration.Kind, "Unsupported gateway kind."),
         };
+
+    private Gateway2Options WithLogger(Gateway2Options options) => new()
+    {
+        Ip = options.Ip,
+        Token = options.Token,
+        GatewaySid = options.GatewaySid,
+        DiscoveryTimeout = options.DiscoveryTimeout,
+        MiioResponseTimeout = options.MiioResponseTimeout,
+        LoggerFactory = _loggerFactory
+    };
+
+    private MqttGatewayOptions WithLogger(MqttGatewayOptions options) => new()
+    {
+        Ip = options.Ip,
+        Token = options.Token,
+        Did = options.Did,
+        MqttPort = options.MqttPort,
+        MiioResponseTimeout = options.MiioResponseTimeout,
+        ReconnectDelays = options.ReconnectDelays,
+        LoggerFactory = _loggerFactory
+    };
 
     private void SubscribeToEvents(string name, IAsyncDisposable gateway)
     {
@@ -279,9 +308,12 @@ public sealed class GatewayHostedService : BackgroundService
 }
 ```
 
+The sample passes the library option objects to the gateway constructors and adds the logger factory in `WithLogger`. The startup loop no longer wraps construction in `Task.Run`, because 4.0 constructors only create protocol objects. `DiscoverDevicesAsync` opens the connection on first use; on MQTT gateways it also connects the broker and reads the local device tables.
+
 ### `LeakNotifier.cs`
 
 ```csharp
+// doc:skip — one file of the multi-file sample; build samples/MiHomeWorkerService instead
 using System;
 using System.Linq;
 using System.Threading;
@@ -313,14 +345,14 @@ public sealed class LeakNotifier : BackgroundService
 
     private Task HandleDeviceEventAsync(string gateway, DeviceEvent deviceEvent)
     {
-        if (deviceEvent.Device is AqaraWaterLeakSensor sensor &&
+        if (deviceEvent.Device is AqaraWaterLeakSensor &&
             deviceEvent.EventName == nameof(AqaraWaterLeakSensor.OnMoistureChangeAsync) &&
-            sensor.Moisture)
+            deviceEvent.Arguments.LastOrDefault() is ValueChange<bool> { Current: true })
         {
-            _logger.LogWarning("Water leak detected by {DeviceId} on gateway {Gateway}", sensor.DeviceId, gateway);
+            _logger.LogWarning("Water leak detected by {DeviceId} on gateway {Gateway}", deviceEvent.Device.DeviceId, gateway);
         }
         else if (deviceEvent.EventName == nameof(GatewaySubDeviceBase.OnAvailabilityChangedAsync) &&
-                 deviceEvent.Arguments.LastOrDefault() is false)
+                 deviceEvent.Arguments.LastOrDefault() is ValueChange<bool> { Current: false })
         {
             _logger.LogWarning("Device {DeviceId} is unavailable on gateway {Gateway}",
                 deviceEvent.Device.DeviceId, gateway);
@@ -332,9 +364,12 @@ public sealed class LeakNotifier : BackgroundService
 }
 ```
 
+DeviceEvent arguments for value-change events carry one `ValueChange<T>` object. The leak notifier checks `ValueChange<bool>.Current`, and the availability check uses the same type instead of the 3.x raw `bool` argument.
+
 ### `Program.cs`
 
 ```csharp
+// doc:skip — top-level statements; add this file to the project as Program.cs
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MiHomeWorkerService;
@@ -352,11 +387,14 @@ builder.Build().Run();
 Inject `GatewayRegistry` into a hosted service or ASP.NET Core controller. The gateway exposes discovered devices by ID; use a capability interface when operating a device:
 
 ```csharp
+// doc:skip — one file of the multi-file sample; build samples/MiHomeWorkerService instead
 var gateway = registry.GetMqttGateway("hub");
 var plug = gateway.GetDeviceById<XiaomiMiSmartPowerPlugCN>("lumi.158d000000001234");
 if (plug is ISwitchable switchable)
-    await switchable.TurnOnAsync();
+    await switchable.TurnOnAsync(cancellationToken);
 ```
+
+All asynchronous methods accept an optional `CancellationToken`, including `TurnOnAsync`. Pass the request or stopping token through when the caller has one.
 
 ## Shutdown
 

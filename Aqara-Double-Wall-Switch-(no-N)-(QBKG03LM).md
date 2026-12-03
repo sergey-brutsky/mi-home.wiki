@@ -1,6 +1,6 @@
 # AqaraDualWallSwitch (QBKG03LM)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -27,15 +27,15 @@ public static class AqaraDualWallSwitchWikiExample
 
         Console.WriteLine(device);
 
-        device.OnSwitchChannelLeftAsync += value =>
+        device.OnSwitchChannelLeftAsync += change =>
         {
-            Console.WriteLine($"OnSwitchChannelLeftAsync received {value} — StatusLeft {device.StatusLeft}");
+            Console.WriteLine($"OnSwitchChannelLeftAsync {change.Previous} -> {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnSwitchChannelRightAsync += value =>
+        device.OnSwitchChannelRightAsync += change =>
         {
-            Console.WriteLine($"OnSwitchChannelRightAsync received {value} — StatusRight {device.StatusRight}");
+            Console.WriteLine($"OnSwitchChannelRightAsync {change.Previous} -> {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -56,43 +56,47 @@ Ordinary control methods complete after transport submission. Device state follo
 
 ## Device behavior
 
-Channel events pass the newly reported string state. OnButtonClickAsync and the wireless-mode/LED commands are supported through Lumi MQTT. Channel control is also available through Gateway2.
+Channel events pass `ValueChange<SwitchChannelState>` with `Previous`, `Current` and `TimestampUtc`. OnButtonClickAsync and the wireless-mode/LED commands are supported through Lumi MQTT. Channel control is also available through Gateway2.
 
 ## Properties
 
-- `string StatusLeft` — State of the left channel ("on"/"off"), "idle" until the first report
-- `string StatusRight` — State of the right channel ("on"/"off"), "idle" until the first report
+- `AqaraDualWallSwitch.SwitchChannelState LeftChannel` — State of the left channel, `Unknown` until the first report
+- `AqaraDualWallSwitch.SwitchChannelState RightChannel` — State of the right channel, `Unknown` until the first report
 
 ## Events
 
-- `Func<string, Task> OnSwitchChannelLeftAsync` — Raised on every report of the left channel, the new state is passed as an argument
-- `Func<string, Task> OnSwitchChannelRightAsync` — Raised on every report of the right channel, the new state is passed as an argument
+- `Func<ValueChange<SwitchChannelState>, Task> OnSwitchChannelLeftAsync` — Raised on every report of the left channel, the change is passed as an argument: `Previous`, `Current` and `TimestampUtc`
+- `Func<ValueChange<SwitchChannelState>, Task> OnSwitchChannelRightAsync` — Raised on every report of the right channel, the change is passed as an argument: `Previous`, `Current` and `TimestampUtc`
 - `Func<AqaraDualWallSwitch.Button, AqaraDualWallSwitch.ClickArg, Task> OnButtonClickAsync` — Raised when a button is pressed, reported by Lumi MQTT gateways only. Useful in wireless mode, when the button does not switch its channel
 
 ## Methods
 
-Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
+All methods are asynchronous and accept an optional `CancellationToken`. Synchronous methods were removed in 4.0.
 
-- `void ChannelLeftPowerOn()`. Async counterpart `ChannelLeftPowerOnAsync`.
-- `void ChannelLeftPowerOff()`. Async counterpart `ChannelLeftPowerOffAsync`.
-- `void ChannelRightPowerOn()`. Async counterpart `ChannelRightPowerOnAsync`.
-- `void ChannelRightPowerOff()`. Async counterpart `ChannelRightPowerOffAsync`.
-- `void SetWirelessMode(AqaraDualWallSwitch.Button button, bool wireless)` — In wireless mode the button only raises OnButtonClickAsync and does not switch its channel. Supported by Lumi MQTT gateways only Async counterpart `SetWirelessModeAsync`.
-- `void SetLed(bool enabled)` — Supported by Lumi MQTT gateways only Async counterpart `SetLedAsync`.
+- `Task ChannelLeftPowerOnAsync(CancellationToken cancellationToken = default)`.
+- `Task ChannelLeftPowerOffAsync(CancellationToken cancellationToken = default)`.
+- `Task ChannelRightPowerOnAsync(CancellationToken cancellationToken = default)`.
+- `Task ChannelRightPowerOffAsync(CancellationToken cancellationToken = default)`.
+- `Task SetWirelessModeAsync(AqaraDualWallSwitch.Button button, bool wireless, CancellationToken cancellationToken = default)` — In wireless mode the button only raises OnButtonClickAsync and does not switch its channel. Supported by Lumi MQTT gateways only.
+- `Task SetLedAsync(bool enabled, CancellationToken cancellationToken = default)` — Supported by Lumi MQTT gateways only.
 
 ## Value types
 
 - `Button` values are `Left = 0`, `Right = 1`, `Both = 2`.
 - `ClickArg` values are `SingleClick = 1`, `DoubleClick = 2`, `LongPressHold = 16`, `LongPressRelease = 17`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized `AqaraDualWallSwitch` named `device`. The property shows the latest state received from the gateway.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example builds the objects it needs and blocks on the asynchronous calls. The property shows the latest state received from the gateway.
 
 ```csharp
+var gateway = new MiHomeLib.XiaomiGateway2.XiaomiGateway2(ip, token);
+gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
+var device = gateway.GetDeviceById<AqaraDualWallSwitch>(did);
+if (device is null) return;
 device.ChannelLeftPowerOnAsync().GetAwaiter().GetResult();
 var value = device.LeftChannel;
 Console.WriteLine(value);

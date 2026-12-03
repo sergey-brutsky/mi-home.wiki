@@ -1,6 +1,6 @@
 # AqaraWirelessMiniSwitchCN2 (WXKG20LM)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -32,16 +32,15 @@ public static class AqaraWirelessMiniSwitchCN2WikiExample
             return Task.CompletedTask;
         };
 
-        device.OnVoltageChangeAsync += previous =>
+        device.OnVoltageChangeAsync += change =>
         {
-            var current = device.Voltage;
-            Console.WriteLine($"Voltage changed from {previous} to {current}");
+            Console.WriteLine($"Voltage changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnBatteryStatusAsync += value =>
+        device.OnBatteryStatusAsync += change =>
         {
-            Console.WriteLine($"OnBatteryStatusAsync received {value}");
+            Console.WriteLine($"OnBatteryStatusAsync received {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -64,24 +63,25 @@ BatteryStatus is a reported status enum, while Voltage is measured in volts. OnB
 ## Events
 
 - `Func<AqaraWirelessMiniSwitchCN2.ClickArg, Task> OnClickAsync` — Value of click type passed as a parameter
-- `Func<float, Task> OnVoltageChangeAsync` — Raised on every voltage report, including unchanged values. Passes the previous voltage; the new value is in Voltage.
-- `Func<AqaraWirelessMiniSwitchCN2.BatteryStatusType, Task> OnBatteryStatusAsync` — Raised on every battery status report. Passes the new status, also available in BatteryStatus.
+- `Func<ValueChange<float>, Task> OnVoltageChangeAsync` — Raised on every voltage report, including unchanged values. `Previous` holds the value before the report, `Current` the value after it, and `TimestampUtc` is the reception time.
+- `Func<ValueChange<BatteryStatusType>, Task> OnBatteryStatusAsync` — Raised on every battery status report. Passes the new status, also available in BatteryStatus.
 
 ## Value types
 
 - `ClickArg` values are `SingleClick = 1`, `DoubleClick = 2`, `LongPressClick = 3`.
 - `BatteryStatusType` values are `Unknown = 0`, `Normal = 1`, `LowBattery = 2`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous gateway discovery is obsolete in MiHomeLib 3.5 and is scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes a configured compatible `gateway` and the device's identifier in `deviceId`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example connects to an MQTT gateway, discovers the devices and blocks on the asynchronous calls.
 
 ```csharp
+var gateway = new MiHomeLib.MqttGateway.MultimodeGateway(ip, token);
 gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
-var device = gateway.GetDeviceById<AqaraWirelessMiniSwitchCN2>(deviceId);
+var device = gateway.GetDeviceById<AqaraWirelessMiniSwitchCN2>(did);
 if (device is not null) Console.WriteLine(device.BatteryStatus);
 ```
 

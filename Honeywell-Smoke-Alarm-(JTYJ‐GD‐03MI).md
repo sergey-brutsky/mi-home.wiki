@@ -1,6 +1,6 @@
 # XiaomiSmokeSensorGuard (JTYJ-GD-03MI)
 
-Version 3.0 API. Namespace `MiHomeLib.Devices`.
+Version 4.0 API. Namespace `MiHomeLib.Devices`.
 
 ## Gateway support
 
@@ -26,17 +26,15 @@ public static class XiaomiSmokeSensorGuardWikiExample
 
         Console.WriteLine(device);
 
-        device.OnSmokeChangeAsync += previous =>
+        device.OnSmokeChangeAsync += change =>
         {
-            var current = device.Smoke;
-            Console.WriteLine($"Smoke changed from {previous} to {current}");
+            Console.WriteLine($"Smoke changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
-        device.OnBatteryPercentChangeAsync += previous =>
+        device.OnBatteryPercentChangeAsync += change =>
         {
-            var current = device.BatteryPercent;
-            Console.WriteLine($"BatteryPercent changed from {previous} to {current}");
+            Console.WriteLine($"BatteryPercent changed from {change.Previous} to {change.Current} at {change.TimestampUtc:O}");
             return Task.CompletedTask;
         };
 
@@ -51,7 +49,7 @@ Live BLE readings arrive through broadcasts. Selected fields in `ToString()` dis
 
 ## Device behavior
 
-Smoke starts as Unknown. The smoke event passes the previous state and fires when the reported state changes.
+Smoke starts as Unknown. The smoke event fires when the reported state changes and carries `Previous` and `Current`.
 
 ## Properties
 
@@ -61,23 +59,24 @@ Smoke starts as Unknown. The smoke event passes the previous state and fires whe
 
 ## Events
 
-- `Func<XiaomiSmokeSensorGuard.SmokeState, Task> OnSmokeChangeAsync` — Raised only when the smoke state changes. Passes the previous state, the new state is in Smoke.
-- `Func<byte, Task> OnBatteryPercentChangeAsync` — Raised on every battery report, including unchanged values. Passes the previous value, the new value is in BatteryPercent.
+- `Func<ValueChange<SmokeState>, Task> OnSmokeChangeAsync` — Raised only when the smoke state changes. `Previous` holds the value before the report, `Current` the value after it, and `TimestampUtc` is the reception time.
+- `Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync` — Raised on every battery report, including unchanged values. `Previous` holds the value before the report, `Current` the value after it, and `TimestampUtc` is the reception time.
 
 ## Value types
 
 - `SmokeState` values are `NoSmokeDetected = 0`, `SmokeDetected = 1`, `Unknown = -1`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous gateway discovery is obsolete in MiHomeLib 3.5 and is scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes a configured compatible `gateway` and the device's identifier in `deviceId`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example connects to an MQTT gateway, discovers the devices and blocks on the asynchronous calls.
 
 ```csharp
+var gateway = new MiHomeLib.MqttGateway.MultimodeGateway(ip, token);
 gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
-var device = gateway.GetDeviceById<XiaomiSmokeSensorGuard>(deviceId);
+var device = gateway.GetDeviceById<XiaomiSmokeSensorGuard>(did);
 if (device is not null) Console.WriteLine(device.Smoke);
 ```
 

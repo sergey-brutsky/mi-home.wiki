@@ -1,13 +1,13 @@
 # MijiaSmartSocket2China (ZNCZ07CM)
 
-Version 3.0 API. Namespace `MiHomeLib.MiioDevices`.
+Version 4.0 API. Namespace `MiHomeLib.MiioDevices`.
 
 ## Connection
 
 Before using this device you need to get ip/token\
 Please follow [this guide](https://github.com/al-one/hass-xiaomi-miot/tree/3fd43dd16f37390ae258654592b36847e81265a2?tab=readme-ov-file#obtain-miio-token) to get them
 
-Construct the device with its IP and token, and dispose it when finished. Constructors can perform network initialization. Get methods request fresh values. Methods with Async suffix return tasks, and synchronous methods wait for the same operation. Commands can change device settings or start physical actions.
+Construct the device with its IP and token, and dispose it when finished. Constructors make no network requests; the first call that needs the connection makes it. Get methods request fresh values. Every operation is asynchronous and accepts an optional `CancellationToken`. Commands can change device settings or start physical actions.
 
 ```csharp
 using System;
@@ -34,49 +34,45 @@ Snapshot properties are local values from that read. For nonrepeatable commands,
 ## Constructors
 
 - `MijiaSmartSocket2China(string ip, string token)`.
+- `MijiaSmartSocket2China(MiioDeviceOptions options)`.
 
-## Properties
+## Device information
 
-- `uint UptimeSeconds`.
-- `string MiioVersion`.
-- `string Mac`.
-- `string FirmwareVersion`.
-- `string Hardware`.
-- `MiotGenericDevice.WifiSettings Wifi`.
-- `MiotGenericDevice.NetifSettings Network`.
+The constructor caches nothing. Call `await GetInfoAsync()` for a fresh `MiioDeviceInfo` with `Model`, `FirmwareVersion`, `Hardware`, `MiioVersion`, `Mac`, `UptimeSeconds`, `Wifi` and `Network`.
 
 ## Methods
 
-Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
+All methods are asynchronous and accept an optional `CancellationToken`. Synchronous methods were removed in 4.0.
 
-- `bool GetPowerState()` — Get power state on/off Async counterpart `GetPowerStateAsync`.
-- `void TurnOn()` — Turn on power on the plug Async counterpart `TurnOnAsync`.
-- `void TurnOff()` — Turn off power on the plug Async counterpart `TurnOffAsync`.
-- `void TogglePower()` — Toggle power of the plug Async counterpart `TogglePowerAsync`.
-- `bool GetLedEnabled()` — Enable/disable led indicator of the plug Async counterpart `GetLedEnabledAsync`.
-- `void SetLedEnabled(bool value)` — Sets LedEnabled on the device. Async counterpart `SetLedEnabledAsync`.
-- `byte GetTemperature()` — Get plug temperature in celsius, range 0 - 255 Async counterpart `GetTemperatureAsync`.
-- `ushort GetElectricCurrent()` — Get electric current in ampere Async counterpart `GetElectricCurrentAsync`.
-- `ushort GetVoltage()` — Get plug voltage in volts Async counterpart `GetVoltageAsync`.
-- `float GetElectricPower()` — Get plug power in watts Async counterpart `GetElectricPowerAsync`.
-- `bool GetOverPowerEnabled()` — Enable/disable over power protection Async counterpart `GetOverPowerEnabledAsync`.
-- `void SetOverPowerEnabled(bool value)` — Sets OverPowerEnabled on the device. Async counterpart `SetOverPowerEnabledAsync`.
-- `ushort GetOverPowerThreshold()` — Get/Set threshold in watts for over power protections Async counterpart `GetOverPowerThresholdAsync`.
-- `void SetOverPowerThreshold(ushort value)` — Sets OverPowerThreshold on the device. Async counterpart `SetOverPowerThresholdAsync`.
+- `Task<bool> GetPowerStateAsync(CancellationToken cancellationToken = default)` — Get power state on/off.
+- `Task TurnOnAsync(CancellationToken cancellationToken = default)` — Turn on power on the plug.
+- `Task TurnOffAsync(CancellationToken cancellationToken = default)` — Turn off power on the plug.
+- `Task TogglePowerAsync(CancellationToken cancellationToken = default)` — Toggle power of the plug.
+- `Task<bool> GetLedEnabledAsync(CancellationToken cancellationToken = default)` — Enable/disable led indicator of the plug.
+- `Task SetLedEnabledAsync(bool value, CancellationToken cancellationToken = default)` — Sets LedEnabled on the device.
+- `Task<byte> GetTemperatureAsync(CancellationToken cancellationToken = default)` — Get plug temperature in celsius, range 0 - 255.
+- `Task<ushort> GetElectricCurrentAsync(CancellationToken cancellationToken = default)` — Get electric current in ampere.
+- `Task<ushort> GetVoltageAsync(CancellationToken cancellationToken = default)` — Get plug voltage in volts.
+- `Task<float> GetElectricPowerAsync(CancellationToken cancellationToken = default)` — Get plug power in watts.
+- `Task<bool> GetOverPowerEnabledAsync(CancellationToken cancellationToken = default)` — Enable/disable over power protection.
+- `Task SetOverPowerEnabledAsync(bool value, CancellationToken cancellationToken = default)` — Sets OverPowerEnabled on the device.
+- `Task<ushort> GetOverPowerThresholdAsync(CancellationToken cancellationToken = default)` — Get/Set threshold in watts for over power protections.
+- `Task SetOverPowerThresholdAsync(ushort value, CancellationToken cancellationToken = default)` — Sets OverPowerThreshold on the device.
 
 ## Related value types
 
-- `MiotGenericDevice.WifiSettings` contains `string Ssid`, `string Bssid`, `int Rssi`, `int Freq`.
-- `MiotGenericDevice.NetifSettings` contains `string Ip`, `string Mask`, `string Gateway`.
+- `MiioWifiInfo` contains `string Ssid`, `string Bssid`, `int Rssi`, `int Frequency`.
+- `MiioNetworkInfo` contains `string Ip`, `string Mask`, `string Gateway`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized `MijiaSmartSocket2China` named `device`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example builds the objects it needs and blocks on the asynchronous calls.
 
 ```csharp
+var device = new MiHomeLib.MiioDevices.MijiaSmartSocket2China(ip, token);
 device.TurnOnAsync().GetAwaiter().GetResult();
 var value = device.GetPowerStateAsync().GetAwaiter().GetResult();
 Console.WriteLine(value);

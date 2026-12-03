@@ -1,6 +1,6 @@
 # XiaomiRobotVacuumCleanerV1 (SDJQR02RR)
 
-Version 3.0 API. Namespace `MiHomeLib.MiioDevices`.
+Version 4.0 API. Namespace `MiHomeLib.MiioDevices`.
 
 ## Connection
 
@@ -9,7 +9,7 @@ Please follow [this guide](https://github.com/al-one/hass-xiaomi-miot/tree/3fd43
 
 Discover vacuums in your LAN (optional)
 
-Construct the device with its IP and token, and dispose it when finished. Constructors can perform network initialization. Get methods request fresh values. Methods with Async suffix return tasks, and synchronous methods wait for the same operation. Commands can change device settings or start physical actions.
+Construct the device with its IP and token, and dispose it when finished. Constructors make no network requests; the first call that needs the connection makes it. Get methods request fresh values. Every operation is asynchronous and accepts an optional `CancellationToken`. Commands can change device settings or start physical actions.
 
 ```csharp
 using System;
@@ -29,7 +29,7 @@ public static class XiaomiRobotVacuumCleanerV1WikiExample
 
 ## Optional LAN discovery
 
-The shared discovery API returns miio hello metadata from the local network. Obtain the authenticated device token through the setup guide. The legacy class-specific DiscoverDevices method and OnDiscovered event are synchronous discovery entry points.
+The shared discovery API returns miio hello metadata from the local network. Obtain the authenticated device token through the setup guide. The legacy class-specific discovery methods and `OnDiscovered` event were removed in 4.0.
 
 ```csharp
 using System;
@@ -49,44 +49,41 @@ public static class XiaomiRobotVacuumCleanerV1DiscoveryWikiExample
 
 ## Behavior and units
 
-GetStatusAsync reads the robot's status snapshot. GoHome sends app_pause before app_charge. StartCleaning, Pause, StopCleaning and StartSpotCleaning are separate operations. Optional LAN discovery is exposed by the static discovery methods/event.
+GetStatusAsync reads the robot's status snapshot. GoHomeAsync sends app_pause before app_charge. StartCleaningAsync, PauseAsync, StopCleaningAsync and StartSpotCleaningAsync are separate operations. Optional LAN discovery is exposed by `MiioDiscovery.DiscoverAsync`.
 
 Snapshot properties are local values from that read. For nonrepeatable commands, a lost response can leave the outcome unknown. Inspect device state before deciding whether to resend an action.
-
-## Events
-
-- `Action<string, string, string, string> OnDiscovered`.
 
 ## Constructors
 
 - `XiaomiRobotVacuumCleanerV1(string ip, string token)`.
+- `XiaomiRobotVacuumCleanerV1(MiioDeviceOptions options)`.
 
 ## Methods
 
-Async counterparts perform the same operation and return a Task or Task result. Synchronous methods wait for the operation to finish.
+All methods are asynchronous and accept an optional `CancellationToken`. Synchronous methods were removed in 4.0.
 
-- `XiaomiRobotVacuumCleanerV1.DeviceStatus GetStatus()` — Reads the current status without retaining a cached state. Async counterpart `GetStatusAsync`.
-- `void DiscoverDevices()` — Find all available mi robot vacuums in the LAN
-- `void FindMe()` — This will make a robot to give a voice Async counterpart `FindMeAsync`.
-- `void GoHome()` — Tell the robot to go to the base station Async counterpart `GoHomeAsync`.
-- `void StartCleaning()` — Tell the robot to start cleaning Async counterpart `StartCleaningAsync`.
-- `void StopCleaning()` — Tell the robot to stop cleaning Async counterpart `StopCleaningAsync`.
-- `void Pause()` — Tell the robot to pause cleaning Async counterpart `PauseAsync`.
-- `void StartSpotCleaning()` — Tell the robot to start spot cleaning Async counterpart `StartSpotCleaningAsync`.
+- `Task<XiaomiRobotVacuumCleanerV1.DeviceStatus> GetStatusAsync(CancellationToken cancellationToken = default)` — Reads the current status without retaining a cached state.
+- `Task FindMeAsync(CancellationToken cancellationToken = default)` — This will make a robot to give a voice.
+- `Task GoHomeAsync(CancellationToken cancellationToken = default)` — Tell the robot to go to the base station.
+- `Task StartCleaningAsync(CancellationToken cancellationToken = default)` — Tell the robot to start cleaning.
+- `Task StopCleaningAsync(CancellationToken cancellationToken = default)` — Tell the robot to stop cleaning.
+- `Task PauseAsync(CancellationToken cancellationToken = default)` — Tell the robot to pause cleaning.
+- `Task StartSpotCleaningAsync(CancellationToken cancellationToken = default)` — Tell the robot to start spot cleaning.
 
 ## Value types
 
 - `Status` values are `Unknown1 = 1`, `ChargerDisconnected = 2`, `Idle = 3`, `Unknown2 = 4`, `Cleaning = 5`, `ReturningHome = 6`, `ManualMode = 7`, `Charging = 8`, `Unknown3 = 9`, `Paused = 10`, `SpotCleaning = 11`, `Error = 12`, `Unknown4 = 13`, `Updating = 14`.
 - `DeviceStatus` contains `XiaomiRobotVacuumCleanerV1.Status State`, `int BatteryPercent`, `int FanPower`, `int CleaningSeconds`, `float CleanedAreaSquareMeters`.
 
-[Wiki home](./Home) · [Release notes](./Release-Notes-3.0) · [Migration guide](./Migration-3.0)
+[Wiki home](./Home) · [Release notes](./Release-Notes-4.0) · [Migration guide](./Migration-4.0)
 
 ## Calling from synchronous code
 
-Synchronous methods are obsolete in MiHomeLib 3.5 and are scheduled for removal in 4.0.
-Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example assumes an initialized `XiaomiRobotVacuumCleanerV1` named `device`.
+Synchronous methods were removed in 4.0.
+Prefer `async`/`await`. If the caller cannot be asynchronous, use the following pattern. The example builds the objects it needs and blocks on the asynchronous calls.
 
 ```csharp
+var device = new MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1(ip, token);
 device.StartCleaningAsync().GetAwaiter().GetResult();
 var value = device.GetStatusAsync().GetAwaiter().GetResult();
 Console.WriteLine(value);
